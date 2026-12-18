@@ -20,7 +20,10 @@ Calls: `gosub R32Move` (collision-aware movement), `gosub R32CollectMed`, `gosub
 Level change = set `R32_level`, `R32_status = 1`, `R32_castMode = 0` (verified: killing the last enemy loads level 1).
 `R32_status`: 0 running, 1 (re)initialise, 2 dead, 3 victory.
 
-## 3. Switching 2D <-> 3D (TV TYPE switch)
+## 3. (Superseded) Switching 2D <-> 3D
+**Current behaviour: the ROM boots straight into 3D (`goto R3DBoot bank12`) and the TV TYPE switch does nothing.** The 2D<->3D switch is available again by defining `R32_EXIT` and re-adding `if switchbw then goto R3DEnter bank12` to the 2D loop; it is kept only as an integration test.
+
+Original notes:
 - **B/W = 3D, Color = 2D**, flippable at any time while playing. The bB loop does `if switchbw then goto R3DEnter bank12`;
   the engine leaves 3D when the switch reads Color (it jumps to `R32_ExitHook` -> `goto __Resume bank1`).
 - `R3DEnter` parks lives/level/keys/score in the mailbox `R32_mail0..` (`R32_MAILSIZE` bytes, survives the 3D reset;

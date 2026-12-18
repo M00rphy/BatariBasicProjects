@@ -44,6 +44,8 @@
 
  rem state: 0 title, 1 play, 2 game over, 3 win
 __Init
+ rem boots straight into the 3D engine (the 2D game below is only an integration test)
+ goto R3DBoot bank12
  tick = 0 : state = 0 : level = 0 : keys = 0 : door = 0
  mus_song = 0 : mus_idx = 0 : mus_timer = 0
  sfx_type = 0 : sfx_timer = 0 : shot_on = 0
@@ -65,8 +67,6 @@ __NewLevel
 __NoPose
 
 __Game
- rem TV TYPE switch: B/W = 3D mode, Color = 2D mode (flip it any time)
- if switchbw then goto R3DEnter bank12
  if switchselect then gosub PauseScreen bank8
  tick = tick + 1
 
@@ -1074,6 +1074,10 @@ Q3Finish
  include "ray32_b2.asm"
 end
  bank 12
+R3DBoot
+ asm
+ jmp R32_Reset
+end
 R3DEnter
  rem park bB state in the RAY32 mailbox (survives its reset)
  temp1 = level

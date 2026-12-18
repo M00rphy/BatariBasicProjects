@@ -195,7 +195,7 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
     if key == "b3":
         old = " lda SWCHB\n and #1\n bne R32_MNoReset"
         assert old in body, "main.inc reset check not found"
-        body = body.replace(old, " lda SWCHB\n and #8\n beq R32_MNoSelect\n jmp R32_ExitHook\nR32_MNoSelect\n" + old)
+        body = body.replace(old, " ifconst R32_EXIT\n lda SWCHB\n and #8\n beq R32_MNoSelect\n jmp R32_ExitHook\nR32_MNoSelect\n endif\n" + old)
     # drop the original F6 absolute origin
     body = re.sub(r'(?m)^\s*(ORG|RORG)\s.*$', '', body)
     head = hdr % (i, ", ".join("$%04X" % h for h in hot))

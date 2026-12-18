@@ -52,11 +52,13 @@ R32_Frame
  ; 37 lines of vertical blank: allow enough time for sprite positioning.
  lda #43
  sta TIM64T
+ ifconst R32_EXIT
  lda SWCHB
  and #8
  beq R32_MNoSelect
  jmp R32_ExitHook
 R32_MNoSelect
+ endif
  lda SWCHB
  and #1
  bne R32_MNoReset
