@@ -1,0 +1,40 @@
+# Changelog
+
+Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-kernel`; order = history).
+
+## Standalone kernel and Atari Dev Studio integration
+- `e680b7c` RAY32 v0.1 opt-in bB kernel and CRIPTA: Fork Edition port.
+- `4adcc9b` Isolated toolchain bootstrap and Stella launcher.
+- `a07a22a` Integration via native `includesfile`; standalone SDK packaged.
+
+## Flat two-file SDK
+- `9c155be` `ray32.inc` + `ray32.asm`, friendly size error, starter fixes.
+
+## CRYPT RUNNER bB prototype
+- `85b140b` Stage 1: pure bB 64K EF game (8 banks) to measure limits. Exists only as an integration test; the project's focus is the 3D engine.
+
+## RAY32 embedded in 64K EF banks 9-12
+- `8467c45` Stage 2: engine inside banks 9-12 via asm blocks, `R32_` symbol prefix, stubs at `$1F90`.
+
+## Levels from game.bas
+- `3663d8d` Stage 3a: maps, enemies, medkits, radar defined by `R32_Lk` macros.
+
+## Sprites and palette
+- `d3ce5eb` Stage 3b: sprites and palette from game.bas.
+- `f992a10` Full 3D gameplay callback (fire, hits, kills, medkits, chase, win/lose).
+- `55591a8` Fix: `playercolors` clobbers missile0.
+
+## Mailbox / continuity experiment (optional, not the goal)
+- `55c7403` Stage 3c: `SLOTS` option + mailbox surviving the Reset.
+- `e126982` crypt_ray API.md draft, level-transition test.
+- `7bd2ed4` B/W switch toggles 2D/3D.
+- `f5417f3` Stage 3d: pose/health continuity via 8-byte mailbox.
+
+## Boot straight into 3D
+- `27bf61c` crypt_ray boots into 3D; B/W switch removed (`R32_EXIT` opt-in).
+
+## ray32.py middleware
+- `521a682` `ray32.py` (`game.r32` -> `game.bas`) and the CRYPT 3D demo built with it.
+
+## Documentation
+- Docs under `RAY32/docs/` (this set).

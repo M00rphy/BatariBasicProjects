@@ -1,5 +1,15 @@
 # RAY32 — plug-and-play raycasting kernel for batari Basic
 
+## Documentation
+
+Full documentation lives in [docs/](docs/README.md). There are two ways to use RAY32:
+
+1. **64K EF + `tools/ray32.py` (recommended)** -- engine in banks 9-12 of a bB 64K ROM; write `game.r32`, generate `game.bas`. See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
+2. **16K F6 standalone** -- `includesfile ray32.inc` (the rest of this README). See [docs/STANDALONE_F6.md](docs/STANDALONE_F6.md).
+
+The bB compiler and libraries are unmodified in both.
+
+
 RAY32 is an opt-in Atari 2600 kernel selected using the standard batari Basic `includesfile` directive. It uses the **unmodified** bB compiler, postprocessor and DASM — the normal Atari Dev Studio workflow.
 
 - 16 KiB F6 cartridge, no Superchip, extra RAM or coprocessor.

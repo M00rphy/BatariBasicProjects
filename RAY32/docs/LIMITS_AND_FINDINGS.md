@@ -1,0 +1,35 @@
+# Limits and measured findings
+
+## Limits
+| Limit | Value | Why | Workaround |
+|---|---|---|---|
+| RAM | all 128 bytes used; stack reaches $F7 | the kernel needs every byte | no bB variables while 3D runs; save in the mailbox (`SLOTS < 7`) |
+| Enemies per level | 7 (`R32_SLOTS` lowers it) | RAM slots, data tables | fewer enemies buy mailbox bytes |
+| Levels | 8 | table size in `bundle_ef.py` (`NL = 8`) | -- |
+| Map size | 16 x 16 cells | one 256-byte page per map | smaller maps |
+| Medkits | 3 per level | `medmask` bits / table of 3 | -- |
+| Free ROM in banks 9-12 | ~10 bytes each | kernel + stubs fill them | keep game code in banks 1-8, 13-16 |
+| ROM | 64K EF only (EF); 16K F6 for standalone | -- | `64kSC` does not fit: it reserves 256 bytes/bank and the ray banks (3,858 bytes) no longer fit |
+| Enemy count 4 or 6 | one enemy untargetable | kernel threshold bug (known, to be fixed) | use 5 or 7 (or other counts) |
+| Enemy look | fixed by level/slot (enemy0/1/2) | CRIPTA legacy in the kernel | not yet data-driven |
+| Callback | runs once per sweep; stack 8 bytes | design | keep it short and shallow |
+| `playercolors` kernel option | steals missile0 (shots freeze) | the kernel uses missile0x/y as scratch | drop `playercolors` in the bB part |
+| bB mailbox | overlaps playfield `var38-47` | bB shares var0-47 with the playfield | copy the mailbox out before `LoadLevel` |
+
+## bB / DASM pitfalls
+- `jmp (expr)` is an **indirect** jump in DASM; group with `[ ]` (`jmp [X & $FFFF]`).
+- DASM rejects reverse ORG, so RAY32 is embedded via `asm` blocks inside banks 9-12, not as a manifest.
+- A bB macro call with fewer args than referenced fails ("Not enough args"): the count must match.
+- Very long macro lines crash `dasm.wasm` in the listing writer: keep generated lines short.
+- `$bB` must be exported **in the same shell call** as the build, or a stale `.bin` is tested.
+- `rem` lines at column 0 break bB (`ray32.py` indents them).
+- bB data tables can only be read from their own bank; use `gosub/goto label bankN` across banks.
+- `score` is BCD: it cannot be compared (`score >= 1000` is invalid); keep your own counters.
+- bB sprites are stored upside down (first data line at the bottom); Y unit = 2 scanlines.
+- A TIA collision flag lags a frame; predict with `pfread` instead.
+- ADS moves the outputs into `bin/` after a build; delete `bin/` before testing fresh files headless.
+- `Bad substitution` in the ADS script output is harmless.
+
+## Measured
+- 262 NTSC lines per frame in all 541 frames of the bB prototype and in the 3D engine; 28 sweeps/120 frames.
+- bB prototype free bytes per bank 1-8 after build: 3128, 3783, 3593, 3586, 3715, 3728, 3903, 3672.
