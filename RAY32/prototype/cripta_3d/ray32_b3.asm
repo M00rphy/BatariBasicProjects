@@ -295,7 +295,7 @@ R32_MWaitOEnd
 ; Complete whole DDA rays only if enough time remains. Each call returns
 ; with bank 3 restored, all visible-raster changes restricted to blanking.
 R32_WorkVBlank
- lda #15
+ lda #12 ; abandon a ray below this many timer ticks (it also covers the work after the last step); 7 overran PAL frames, 15 starved long rays
  sta R32_band
 R32_WVLoop
  lda INTIM
@@ -316,7 +316,7 @@ R32_WVSecond
  jsr R32_Ray1Call
  jmp R32_WVLoop
 R32_WorkOverscan
- lda #10
+ lda #8
  sta R32_band
 R32_WOLoop
  lda INTIM

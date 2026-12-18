@@ -66,6 +66,20 @@ T('distant walls do not flicker while standing still (14 frames, 6 spots)', () =
   }
 });
 
+T('every ray sweep finishes (no freeze): all floor cells of level 1, 8 headings, forced full recast', () => {
+  const map = ['##########', '#........#', '#.22...3.#', '#.2....3.#', '#....#...#', '#....#...#', '#.3....22#', '#.3.2....#', '#...2....#', '##########'];
+  let slow = 0, slowAt = '';
+  for (let cy = 1; cy < 9; cy++) for (let cx = 1; cx < 9; cx++) {
+    if (map[cy][cx] !== '.') continue;
+    for (const a of [0, 4, 8, 12, 16, 20, 24, 28]) {
+      e.poke('R32_health', 99); e.poke('R32_px', cx * 16 + 8); e.poke('R32_py', cy * 16 + 8); e.poke('R32_angle', a); e.poke('R32_castMode', 0); e.poke('R32_ray', 0);
+      const s0 = e.mem('R32_sweeps'); let f = 0; while (f < 60 && e.mem('R32_sweeps') === s0) { e.frames(1); f++; }
+      if (f > slow) { slow = f; slowAt = `${cx},${cy} heading ${a}`; }
+    }
+  }
+  assert(slow < 40, `a full ray sweep took ${slow} frames at cell ${slowAt} (the game would look frozen)`);
+});
+
 // ---- music (only when the game uses r32 music3d) ----
 if (e.sym.R32_MusicTick !== undefined) {
   e.poke('R32_level', 0); e.poke('R32_status', 1); e.frames(10); e.poke('R32_health', 100);

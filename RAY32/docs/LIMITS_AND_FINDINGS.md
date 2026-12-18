@@ -56,8 +56,13 @@ and in the logic callback. What it cannot do is use the 128 bytes of RAM, which 
 Rays are cast inside the blanking time (`WorkVBlank`, `WorkOverscan`). A ray checks the timer at every DDA step; when the time is
 nearly gone it must stop. The first version stopped *long* rays by writing a fake "far silhouette" instead, which made the picture
 depend on how much time the frame had left (music tick, sprite set-up, enemy logic): while standing still, the central rays (the
-only ones recast in idle mode) alternated between the real wall and the fake one, so distant walls blinked. Now the ray is simply
-abandoned and recast from scratch on a later call (the old column stays on screen meanwhile). Measured on `cripta_3d` level 1 with
+only ones recast in idle mode) alternated between the real wall and the fake one, so distant walls blinked. Now a ray is only abandoned when the timer is
+below 12 (vblank) / 8 (overscan) ticks and recast from scratch on a later call (the old column stays on screen meanwhile).
+**Abandoning rays at the old budget (15/10) starved the long ones; long rays that sample enemies then never
+fitted and the game froze after a few kills (a ray stuck for 174 frames).** What makes every ray fit is a fixed distance bound: the
+height table is 1 from `hit` 43 on, so rays stop at 43 instead of 60 and draw exactly the same picture with 30 % fewer steps.
+`tests/emu/cripta_test.cjs` forces a full recast from every cell and heading and fails if a sweep takes 40 frames or more (slowest now 14, original 14). Thresholds tried: 15/10 starved 9 of 816 cases, 7 overran PAL frames to 314 lines, 12/8 fits both.
+A game that supplies its own `raydata*.inc` must keep `R0Height`/`R1Height` equal to 1 from `hit` 43. Measured on `cripta_3d` level 1 with
 music: 10 of 408 spot/heading pairs flickered before, none after. Cost: while walking and turning the engine completes sometimes a
 couple of ray sweeps fewer per second (e.g. 12 vs 10 per second in a corridor turn); still 262 lines every frame.
 The main bank (`b3`) has only 16 bytes left with `r32 music3d` (60 without the heading arrows): its sprite tables are `align 256`,

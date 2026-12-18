@@ -127,11 +127,10 @@ R32_R0Step
  bmi R32_R0AbortNear
  cmp R32_band
  bcs R32_R0BudgetOK
- cmp #7
- bcc R32_R0AbortNear
- ; Out of time: give the ray up and recast it later from scratch. (An earlier version
- ; substituted a fake far wall here; the result then depended on how much time the
- ; frame happened to have left, so distant walls flickered while standing still.)
+ ; Out of time (the margin `band` also covers the work after the last step): give the ray up and
+ ; recast it later from scratch. The result of a ray never depends on the time left (an earlier
+ ; version substituted a fake far wall here, so distant walls flickered while standing still);
+ ; rays are bounded by distance instead (see R0Empty), so every ray fits in a fresh frame.
 R32_R0AbortNear
  jmp R32_MainReturn
 R32_R0BudgetOK
@@ -164,9 +163,10 @@ R32_R0Lookup
  beq R32_R0Empty
  jmp R32_R0Wall
 R32_R0Empty
- ; Bound distant geometry at the minimum representable wall height.
+ ; Bound distant geometry at the minimum representable wall height: R0Height is 1 from hit 43 on,
+ ; so a longer ray would draw the same thing and only cost time.
  lda R32_hit
- cmp #60
+ cmp #43
  bcc R32_R0NearGeometry
  jmp R32_R0Wall
 R32_R0NearGeometry

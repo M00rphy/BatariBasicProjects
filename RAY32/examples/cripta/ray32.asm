@@ -235,11 +235,10 @@ R0Step
  bmi R0AbortNear
  cmp band
  bcs R0BudgetOK
- cmp #7
- bcc R0AbortNear
- ; Out of time: give the ray up and recast it later from scratch. (An earlier version
- ; substituted a fake far wall here; the result then depended on how much time the
- ; frame happened to have left, so distant walls flickered while standing still.)
+ ; Out of time (the margin `band` also covers the work after the last step): give the ray up and
+ ; recast it later from scratch. The result of a ray never depends on the time left (an earlier
+ ; version substituted a fake far wall here, so distant walls flickered while standing still);
+ ; rays are bounded by distance instead (see R0Empty), so every ray fits in a fresh frame.
 R0AbortNear
  jmp MainReturn
 R0BudgetOK
@@ -272,9 +271,10 @@ R0Lookup
  beq R0Empty
  jmp R0Wall
 R0Empty
- ; Bound distant geometry at the minimum representable wall height.
+ ; Bound distant geometry at the minimum representable wall height: R0Height is 1 from hit 43 on,
+ ; so a longer ray would draw the same thing and only cost time.
  lda hit
- cmp #60
+ cmp #43
  bcc R0NearGeometry
  jmp R0Wall
 R0NearGeometry
@@ -896,11 +896,10 @@ R1Step
  bmi R1AbortNear
  cmp band
  bcs R1BudgetOK
- cmp #7
- bcc R1AbortNear
- ; Out of time: give the ray up and recast it later from scratch. (An earlier version
- ; substituted a fake far wall here; the result then depended on how much time the
- ; frame happened to have left, so distant walls flickered while standing still.)
+ ; Out of time (the margin `band` also covers the work after the last step): give the ray up and
+ ; recast it later from scratch. The result of a ray never depends on the time left (an earlier
+ ; version substituted a fake far wall here, so distant walls flickered while standing still);
+ ; rays are bounded by distance instead (see R1Empty), so every ray fits in a fresh frame.
 R1AbortNear
  jmp MainReturn
 R1BudgetOK
@@ -933,9 +932,10 @@ R1Lookup
  beq R1Empty
  jmp R1Wall
 R1Empty
- ; Bound distant geometry at the minimum representable wall height.
+ ; Bound distant geometry at the minimum representable wall height: R1Height is 1 from hit 43 on,
+ ; so a longer ray would draw the same thing and only cost time.
  lda hit
- cmp #60
+ cmp #43
  bcc R1NearGeometry
  jmp R1Wall
 R1NearGeometry
@@ -2581,7 +2581,7 @@ MWaitOEnd
 ; Complete whole DDA rays only if enough time remains. Each call returns
 ; with bank 3 restored, all visible-raster changes restricted to blanking.
 WorkVBlank
- lda #15
+ lda #12 ; abandon a ray below this many timer ticks (it also covers the work after the last step); 7 overran PAL frames, 15 starved long rays
  sta band
 WVLoop
  lda INTIM
@@ -2602,7 +2602,7 @@ WVSecond
  jsr Ray1Call
  jmp WVLoop
 WorkOverscan
- lda #10
+ lda #8
  sta band
 WOLoop
  lda INTIM
