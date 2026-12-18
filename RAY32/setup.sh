@@ -7,10 +7,12 @@ TC="$CACHE/bb-1.9"
 ARCHIVE_URL="https://github.com/batari-Basic/batari-Basic/releases/download/v1.9/bB-1.9-wasm.tar.gz"
 ARCHIVE_SHA="f6042c6e2318f8a272cabb2a8838d15372309075ef876aa19999ffaa8875c5eb"
 INSTALL_DEPS=0
+TOOLCHAIN_ONLY=0
 case "${1:-}" in
   "") ;;
   --install-deps) INSTALL_DEPS=1 ;;
-  -h|--help) echo "Usage: bash setup.sh [--install-deps] (optional Debian/Ubuntu/Pop!_OS package installation)"; exit 0 ;;
+  --toolchain-only) TOOLCHAIN_ONLY=1 ;;
+  -h|--help) echo "Usage: bash setup.sh [--toolchain-only] [--install-deps]  (--toolchain-only: just download the pinned batari Basic into .toolchain/ for tools/ray32.py; --install-deps: optional Debian/Ubuntu/Pop!_OS packages)"; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 2 ;;
 esac
 if (( INSTALL_DEPS )); then
@@ -69,6 +71,12 @@ if ! valid_install; then
   mv "$tmp/bb" "$TC"
 else
   echo "Using the existing project-local batari Basic 1.9 installation."
+fi
+if (( TOOLCHAIN_ONLY )); then
+  command -v wasmtime >/dev/null || echo "NOTE: the compiler runs on Wasmtime, which is not installed yet: curl https://wasmtime.dev/install.sh -sSf | bash"
+  echo "batari Basic 1.9 is ready in $TC"
+  echo "tools/ray32.py finds it by itself:  python3 tools/ray32.py game.r32 --build --run"
+  exit 0
 fi
 # Force the tested local toolchain only for this build; ignore stale global bB/DASM settings.
 env -u DASM RAY32_TOOLCHAIN="$TC" bash "$ROOT/build.sh"

@@ -271,14 +271,21 @@ def gen_assets(sprites, colors, nlev):
     return "\n".join(o)
 
 def find_bb():
-    cands = [os.environ.get("bB", "")]
+    """Where batari Basic is: --bb FOLDER, the bB environment variable, the project's own .toolchain (bash setup.sh --toolchain-only),
+    or the Atari Dev Studio extension of VS Code."""
+    script = "2600basic.bat" if os.name == "nt" else "2600basic.sh"
+    cands = []
+    if "--bb" in sys.argv[1:]: cands.append(sys.argv[sys.argv.index("--bb") + 1])
+    cands.append(os.environ.get("bB", ""))
+    cands += sorted(glob.glob(str(HERE.parent / ".toolchain" / "bb-*")), reverse=True)
     home = Path.home()
     for root in (home / ".vscode" / "extensions", home / ".vscode-server" / "extensions", home / ".vscode-insiders" / "extensions"):
         cands += sorted(glob.glob(str(root / "chunkypixel.atari-dev-studio-*" / "out" / "bin" / "compilers" / "bB")), reverse=True)
     for c in cands:
-        if c and (Path(c) / ("2600basic.bat" if os.name == "nt" else "2600basic.sh")).exists():
+        if c and (Path(c) / script).exists():
             return Path(c)
-    fail("batari Basic not found. Set the environment variable bB to its folder, or install Atari Dev Studio.")
+    fail("batari Basic not found. Easiest: run  bash setup.sh --toolchain-only  (downloads the pinned compiler into .toolchain/),\n"
+         "       or pass --bb FOLDER, or set the environment variable bB to a folder that contains " + script + " (see docs/GETTING_STARTED.md).")
 
 def build(out, run):
     bb = find_bb()

@@ -3,8 +3,21 @@
 Prefer a step-by-step guide from an empty folder? Read [TUTORIAL.md](TUTORIAL.md).
 
 ## You need
-- Atari Dev Studio (or any batari Basic 1.9 install) and Python 3.8+ (for `tools/ray32.py`, no extra packages).
+- Python 3.8+ (for `tools/ray32.py`, no extra packages).
+- batari Basic 1.9 (see below: one command installs it, VS Code is not needed).
 - Stella (or any emulator) to run the ROM.
+
+### Installing batari Basic
+`tools/ray32.py` looks for the compiler in this order: `--bb FOLDER`, the `bB` environment variable, the project's own
+`.toolchain/bb-*` folder, and the Atari Dev Studio extension of VS Code. The simplest way, on Linux and macOS:
+```
+bash setup.sh --toolchain-only      # downloads the pinned batari Basic 1.9 (+DASM) into .toolchain/, checks its SHA-256
+```
+The compiler runs on [Wasmtime](https://wasmtime.dev): `curl https://wasmtime.dev/install.sh -sSf | bash` if you do not have it.
+On Windows, unpack the batari Basic 1.9 WASM release (the same archive `setup.sh` downloads, see the URL in it) into a folder,
+install Wasmtime, and pass `--bb` with that folder (or set `bB`); `ray32.py` then uses its `2600basic.bat`. (The Windows path is
+written from the compiler's scripts and has not been run on Windows.)
+If you already use Atari Dev Studio nothing needs to be installed: it is found automatically.
 
 ## 1. Look at the demo
 `prototype/cripta_3d/game.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
@@ -24,7 +37,7 @@ generates `game.bas`, compiles it with the batari Basic bundled in Atari Dev Stu
 ```
 python3 tools/ray32.py game.r32 --build --run     # --build compiles; --run also launches Stella
 ```
-`batari Basic` is found automatically in the Atari Dev Studio extension, or set the environment variable `bB` to its folder.
+batari Basic is found automatically (see "Installing batari Basic" above).
 
 Controls (default rules): joystick left/right turn, up/back walk, **fire** shoots, console RESET restarts.
 
