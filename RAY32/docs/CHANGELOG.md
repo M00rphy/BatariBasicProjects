@@ -46,3 +46,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - Added `docs/TUTORIAL.md` (empty folder -> own game; snippets tested).
 - `ray32.py new <folder> [--full]` creates a commented starter or a full example (templates `starter.r32`, `full.r32`); comments (`rem`, `;`) allowed on `enemy`/`medkit` lines; build reports free bytes in the logic bank and fails clearly when a bank overflows.
 - Verified: bB titlescreen kernel in bank 2 + RAY32 3D (title -> FIRE -> 3D). Documented in TUTORIAL 6b.
+- Merged the title-screen example and the CRIPTA game into one project, `prototype/cripta_3d`; `crypt_3d` and `title_3d` removed (history keeps them). Known issue: placeholder win/defeat letters render wrongly.

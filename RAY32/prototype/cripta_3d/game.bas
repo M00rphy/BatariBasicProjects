@@ -1,17 +1,24 @@
  set romsize 64k
- rem CRYPT 3D -- a RAY32 game written with the ray32.py front end (python3 tools/ray32.py game.r32)
+ rem CRIPTA 3D -- title screen (bB titlescreen kernel, bank 2) + the RAY32 3D game.
+ rem Build and run:  python3 ../../tools/ray32.py game.r32 --build --run
  rem Everything outside the r32 blocks is plain batari Basic.
+
+ set kernel_options pfcolors
+TitleLoop
+ gosub titledrawscreen bank2
+ if joy0fire || switchreset then goto R32Start bank12
+ goto TitleLoop
+
+ bank 2
+ asm
+ include "titlescreen/asm/titlescreen.asm"
+end
 
 
 
 
 
  rem standard first-person logic: move, shoot, medkits, chase, win/lose (or write your own)
- rem RAY32: start the 3D engine
- goto R32Start bank12
-
- bank 2
- rem (free bank 2)
 
  bank 3
  rem (free bank 3)

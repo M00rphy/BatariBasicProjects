@@ -7,10 +7,10 @@ Prefer a step-by-step guide from an empty folder? Read [TUTORIAL.md](TUTORIAL.md
 - Stella (or any emulator) to run the ROM.
 
 ## 1. Look at the demo
-`prototype/crypt_3d/game.r32` is a complete game (3 levels, enemies, medkits, default rules).
+`prototype/cripta_3d/game.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
 
 ```
-cd prototype/crypt_3d
+cd prototype/cripta_3d
 python3 ../../tools/ray32.py game.r32      # writes game.bas + ray32_common.asm + ray32_b0..b3.asm
 ```
 Then compile `game.bas` as usual (Atari Dev Studio **F5** on `game.bas`, or `2600basic.sh game.bas`).
@@ -29,7 +29,7 @@ python3 tools/ray32.py game.r32 --build --run     # --build compiles; --run also
 Controls (default rules): joystick left/right turn, up/back walk, **fire** shoots, console RESET restarts.
 
 ## 2. Make your own game
-1. Copy `prototype/crypt_3d/` to a new folder (keep `game.r32` only; generated files are rebuilt).
+1. Copy `prototype/cripta_3d/` to a new folder (keep `game.r32` only; generated files are rebuilt).
 2. Edit the maps and enemies in `game.r32` ([R32_LANGUAGE.md](R32_LANGUAGE.md)).
 3. Re-run `ray32.py`, compile `game.bas`.
 

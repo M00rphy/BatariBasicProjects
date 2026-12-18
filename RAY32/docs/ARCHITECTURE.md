@@ -94,6 +94,6 @@ byte-identical to the standalone kernel.
 The bB variables `var38..var47` overlap the bB playfield RAM; if you use a mailbox from bB copy it out before loading a level.
 
 ## Prototypes
-- `prototype/crypt_3d`: the one remaining example project, built with `ray32.py`.
+- `prototype/cripta_3d`: the one remaining example project, built with `ray32.py`.
 - The 2D bB game (`crypt_bb`) and the hand-written hybrid (`crypt_ray`) used to discover the limits were removed from the tree; they remain in git history (commits `85b140b` .. `27bf61c`) and their findings are in `LIMITS_AND_FINDINGS.md`.
-- `prototype/crypt_3d`: the 3D-only game built with `ray32.py` from `game.r32`.
+- `prototype/cripta_3d`: the 3D-only game built with `ray32.py` from `game.r32`.
