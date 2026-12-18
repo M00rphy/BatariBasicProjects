@@ -2,9 +2,12 @@
 """RAY32 middleware: turns a friendly game.r32 into a plain batari Basic game.bas (+ ray32_*.asm).
 
 The bB compiler and libraries are never touched: this only generates the files that bB compiles.
-    python3 ray32.py game.r32 [-o outdir]
+    python3 ray32.py game.r32 [-o outdir] [--build] [--run]
+
+--build  also compiles game.bas with the batari Basic found in $bB or in the Atari Dev Studio VS Code extension
+--run    after --build, opens the ROM in Stella (if `stella` is on PATH)
 """
-import re, subprocess, sys
+import glob, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -177,6 +180,32 @@ def gen_assets(sprites, colors, nlev):
           f" MAC R32_SPRITECOLORS\n .byte {lst('sprites', ['2e','0e','1e'])}\n ENDM"]
     return "\n".join(o)
 
+def find_bb():
+    cands = [os.environ.get("bB", "")]
+    home = Path.home()
+    for root in (home / ".vscode" / "extensions", home / ".vscode-server" / "extensions", home / ".vscode-insiders" / "extensions"):
+        cands += sorted(glob.glob(str(root / "chunkypixel.atari-dev-studio-*" / "out" / "bin" / "compilers" / "bB")), reverse=True)
+    for c in cands:
+        if c and (Path(c) / ("2600basic.bat" if os.name == "nt" else "2600basic.sh")).exists():
+            return Path(c)
+    fail("batari Basic not found. Set the environment variable bB to its folder, or install Atari Dev Studio.")
+
+def build(out, run):
+    bb = find_bb()
+    script = bb / ("2600basic.bat" if os.name == "nt" else "2600basic.sh")
+    cmd = [str(script), "game.bas"] if os.name == "nt" else ["sh", str(script), "game.bas"]
+    env = dict(os.environ, bB=str(bb))
+    r = subprocess.run(cmd, cwd=out, env=env, capture_output=True, text=True)
+    log = r.stdout + r.stderr
+    rom = out / "game.bas.bin"
+    if not rom.exists() or "Fatal assembly error" in log or "Compilation failed" in log:
+        print(log[-3000:]); fail("batari Basic could not compile game.bas (see the log above)")
+    print(f"ray32: compiled {rom} ({rom.stat().st_size} bytes)")
+    if run:
+        st = shutil.which("stella")
+        if st: subprocess.Popen([st, str(rom)])
+        else: print("ray32: Stella not found on PATH; open the ROM manually")
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
@@ -207,6 +236,8 @@ def main():
         " asm", " include \"ray32_b3.asm\"", "end", ""]
     (out / "game.bas").write_text("\n".join(gen))
     subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL)
-    print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels). Compile game.bas with batari Basic / Atari Dev Studio.")
+    print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels).")
+    if "--build" in args or "--run" in args: build(out, "--run" in args)
+    else: print("ray32: compile game.bas with batari Basic / Atari Dev Studio (or re-run with --build --run).")
 
 main()

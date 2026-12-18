@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "RAY32: generate + compile + run (current .r32)",
+      "type": "shell",
+      "command": "python3",
+      "args": ["${workspaceFolder}/RAY32/tools/ray32.py", "${file}", "--build", "--run"],
+      "options": { "cwd": "${fileDirname}" },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "RAY32: generate + compile only (current .r32)",
+      "type": "shell",
+      "command": "python3",
+      "args": ["${workspaceFolder}/RAY32/tools/ray32.py", "${file}", "--build"],
+      "options": { "cwd": "${fileDirname}" },
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": []
+    }
+  ]
+}
