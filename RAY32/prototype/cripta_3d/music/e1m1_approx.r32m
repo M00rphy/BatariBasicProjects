@@ -1,0 +1,9 @@
+; Approximation of "At Doom's Gate" (E1M1) from memory, for the TIA's two voices.
+; Voice 0 = the chromatic guitar riff (pure tones: auto picks the best fit, buzzy tones were far out of tune), voice 1 = a simple lead over it.
+tempo 160
+tone0 auto
+tone1 12
+vol0 8
+vol1 6
+v0: E2/16 E2 E3 E2 E2 D3 E2 E2 C3 E2 E2 Bb2 E2 E2 B2 C3 E2 E2 E3 E2 E2 D3 E2 E2 C3 E2 E2 Bb2 B2 Bb2 B2 Bb2 E2 E2 E3 E2 E2 D3 E2 E2 C3 E2 E2 Bb2 E2 E2 B2 C3 A1 A1 A2 A1 A1 G2 A1 A1 F2 A1 A1 Eb2 A1 A1 E2 F2 E2 E2 E3 E2 E2 D3 E2 E2 C3 E2 E2 Bb2 E2 E2 B2 C3 E2 E2 E3 E2 E2 D3 E2 E2 C3 E2 E2 Bb2 B2 Bb2 B2 Bb2
+v1: r*1 r/1 r/1 r/1 E4/4 G4/4 B4/4 E5/4 D5/4. B4/8 G4/2 E4/4 G4/4 B4/4 D5/4 C5/4. A4/8 E4/2 E4/4 G4/4 B4/4 E5/4 G5/4. E5/8 B4/2 D5/4 C5/4 B4/4 A4/4 B4/1

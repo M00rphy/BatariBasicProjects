@@ -212,6 +212,15 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
         body = body.replace(old, " ifconst R32_EXIT\n lda SWCHB\n and #8\n beq R32_MNoSelect\n jmp R32_ExitHook\nR32_MNoSelect\n endif\n" + old)
     # drop the original F6 absolute origin
     body = re.sub(r'(?m)^\s*(ORG|RORG)\s.*$', '', body)
+    if key == "b3":
+        # in-3D music (r32 music3d): tick once per frame inside the timed vblank, and let the music take voice 0 back after a sound effect
+        q = " lda #43\n sta TIM64T\n"
+        assert body.count(q) == 1, "vblank timer not found"
+        body = body.replace(q, q + " ifconst R32_MUSIC\n jsr R32_MusicTick\n endif\n")
+        q = "R32_MQuiet\n lda #0\n sta AUDV0\n"
+        assert body.count(q) == 1, "MQuiet not found"
+        body = body.replace(q, "R32_MQuiet\n ifconst R32_MUSIC\n jsr R32_MVoice0\n else\n lda #0\n sta AUDV0\n endif\n")
+        body += "\n ifconst R32_MUSIC\n include \"ray32_music.asm\"\n endif\n"
     head = hdr % (i, ", ".join("$%04X" % h for h in hot))
     start = {"b0": "R32_B0", "b1": "R32_B1", "b2": "R32_B2", "b3": "R32_B3"}[key]
     text = head + start + "\n" + body + "\n" + stubs()

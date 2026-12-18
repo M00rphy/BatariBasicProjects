@@ -52,6 +52,9 @@ R32_Frame
  ; 37 lines of vertical blank: allow enough time for sprite positioning.
  lda #43
  sta TIM64T
+ ifconst R32_MUSIC
+ jsr R32_MusicTick
+ endif
  ifconst R32_EXIT
  lda SWCHB
  and #8
@@ -271,8 +274,12 @@ R32_MHUD
  dec R32_flash
  bne R32_MWaitO
 R32_MQuiet
+ ifconst R32_MUSIC
+ jsr R32_MVoice0
+ else
  lda #0
  sta AUDV0
+ endif
 R32_MWaitO
  lda INTIM
  bmi R32_MWaitOEnd
@@ -715,6 +722,10 @@ R32_SpriteMedNear
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  endif
+ ifconst R32_MUSIC
+ include "ray32_music.asm"
+ endif
+
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err

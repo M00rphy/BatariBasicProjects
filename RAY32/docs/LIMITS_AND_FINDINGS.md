@@ -4,7 +4,7 @@
 | Limit | Value | Why | Workaround |
 |---|---|---|---|
 | RAM | all 128 bytes used; stack reaches $F7 | the kernel needs every byte | no bB variables while 3D runs; save in the mailbox (`SLOTS < 7`) |
-| Enemies per level | 7 (`R32_SLOTS` lowers it) | RAM slots, data tables | fewer enemies buy mailbox bytes |
+| Enemies per level | 7 (6 with `r32 music3d`; `R32_SLOTS` lowers it) | RAM slots, data tables | fewer enemies buy mailbox bytes |
 | Levels | 8 | table size in `bundle_ef.py` (`NL = 8`) | -- |
 | Map size | 16 x 16 cells | one 256-byte page per map | smaller maps |
 | Medkits | 3 per level | `medmask` bits / table of 3 | -- |

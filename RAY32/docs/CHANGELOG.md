@@ -52,3 +52,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - `tools/png2title.py`: PNG -> titlescreen-kernel images (48x1, 48x2, 96x2) and the reverse (`--decode`); format reverse-engineered and verified by round trip against real files. New docs/TITLESCREEN.md.
 - png2title.py: `--dither floyd|bayer`, `--contrast`; fixed the colour table (it had red and blue swapped, so automatic colours were wrong); colours now verified in the emulator.
 - Music: `tools/r32music.py` (text or MIDI -> bB), `tools/music_editor.html` (piano roll), `r32 music` directive, CRIPTA title theme; docs/MUSIC.md.
+- `r32 music3d`: song played by the 3D engine itself (2 voices, fixed step grid, mailbox RAM, 6 enemies max); cripta_3d uses E1M1 in the 3D and the CRIPTA theme on the title.
