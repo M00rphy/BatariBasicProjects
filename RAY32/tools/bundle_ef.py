@@ -76,7 +76,11 @@ def game_custom():
     for k in range(NL):
         o.append(f" if R32_NLEVELS > {k}\nGEnemy{k}\n{run_level(k, 3)}\n ds 7 - R32_NE, 255\n"
                  f"GHP{k}\n{run_level(k, 4)}\n ds 7 - R32_NE, 0\n"
+                 f"GLook{k}\n{run_level(k, 6)}\n ds 7 - R32_NE, 0\n"
                  f"GMed{k}\n{run_level(k, 2)}\n ds 3 - R32_NM, 255\n endif")
+    for sfx, op in (("Lo", "<"), ("Hi", ">")):
+        o.append(f"GLook{sfx}")
+        o += [f" if R32_NLEVELS > {k}\n .byte {op}GLook{k}\n endif" for k in range(NL)]
     for nm in ("Enemy", "HP", "Med"):
         for sfx, op in (("Lo", "<"), ("Hi", ">")):
             o.append(f"G{nm}{sfx}")
@@ -122,7 +126,12 @@ rad_gen, rad_spec = split_defaults("ray32/defaults/radar.inc", "RadarMap0")
 rad_gen, rad_row = rad_spec.split("RadarRow", 1)[0], "RadarRow" + rad_spec.split("RadarRow", 1)[1]
 gd_spec, gd_gen = split_defaults("ray32/defaults/gamedata.inc", "GMoveX")
 # split_defaults(... "GMoveX") returned (head-before-GMoveX, GMoveX-and-after) -> specific=head
-game_text = (inline("ray32/game.inc") + "\n"
+_g = inline("ray32/game.inc")
+_old = _g[_g.index(" lda #0\n sta s0kind\n lda level\n cmp #1"):_g.index("GEnemySize\n ldx tray")]
+_new = (" if R32_CUSTOM_LEVELS\n ldy level\n lda GLookLo,y\n sta ptr\n lda GLookHi,y\n sta ptr+1\n txa\n tay\n"
+        " lda (ptr),y\n sta s0kind\n else\n" + _old + " endif\n")
+_g = _g.replace(_old, _new)
+game_text = (_g + "\n"
              + with_custom("", radar_custom() + "\n" + rad_row, inline("ray32/defaults/radar.inc")) + "\n"
              + with_custom("", game_custom(), gd_spec) + "\n" + gd_gen)
 def main_src():
@@ -230,6 +239,9 @@ R32_ROWS SET R32_ROWS+1
  endif
  if R32_MODE == 4
  .byte {3}
+ endif
+ if R32_MODE == 6
+ .byte {4}
  endif
 R32_NE SET R32_NE+1
  if R32_NE > R32_SLOTS

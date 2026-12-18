@@ -96,6 +96,17 @@ R32_GPlay
  tax
  lda R32_ehp,x
  beq R32_GDrawMed
+ if R32_CUSTOM_LEVELS
+ ldy R32_level
+ lda R32_GLookLo,y
+ sta R32_ptr
+ lda R32_GLookHi,y
+ sta R32_ptr+1
+ txa
+ tay
+ lda (R32_ptr),y
+ sta R32_s0kind
+ else
  lda #0
  sta R32_s0kind
  lda R32_level
@@ -113,6 +124,7 @@ R32_GCheckBoss
  bne R32_GEnemySize
  lda #2
  sta R32_s0kind
+ endif
 R32_GEnemySize
  ldx R32_tray
  lda R32_GRayX,x
@@ -1003,6 +1015,15 @@ R32_ROWS SET 0
  R32_L0
  endif
  ds 7 - R32_NE, 0
+R32_GLook0
+R32_MODE SET 6
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ ds 7 - R32_NE, 0
 R32_GMed0
 R32_MODE SET 2
 R32_NE SET 0
@@ -1025,6 +1046,15 @@ R32_ROWS SET 0
  ds 7 - R32_NE, 255
 R32_GHP1
 R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ ds 7 - R32_NE, 0
+R32_GLook1
+R32_MODE SET 6
 R32_NE SET 0
 R32_NM SET 0
 R32_ROWS SET 0
@@ -1061,6 +1091,15 @@ R32_ROWS SET 0
  R32_L2
  endif
  ds 7 - R32_NE, 0
+R32_GLook2
+R32_MODE SET 6
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ ds 7 - R32_NE, 0
 R32_GMed2
 R32_MODE SET 2
 R32_NE SET 0
@@ -1083,6 +1122,15 @@ R32_ROWS SET 0
  ds 7 - R32_NE, 255
 R32_GHP3
 R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ ds 7 - R32_NE, 0
+R32_GLook3
+R32_MODE SET 6
 R32_NE SET 0
 R32_NM SET 0
 R32_ROWS SET 0
@@ -1119,6 +1167,15 @@ R32_ROWS SET 0
  R32_L4
  endif
  ds 7 - R32_NE, 0
+R32_GLook4
+R32_MODE SET 6
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ ds 7 - R32_NE, 0
 R32_GMed4
 R32_MODE SET 2
 R32_NE SET 0
@@ -1141,6 +1198,15 @@ R32_ROWS SET 0
  ds 7 - R32_NE, 255
 R32_GHP5
 R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ ds 7 - R32_NE, 0
+R32_GLook5
+R32_MODE SET 6
 R32_NE SET 0
 R32_NM SET 0
 R32_ROWS SET 0
@@ -1177,6 +1243,15 @@ R32_ROWS SET 0
  R32_L6
  endif
  ds 7 - R32_NE, 0
+R32_GLook6
+R32_MODE SET 6
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ ds 7 - R32_NE, 0
 R32_GMed6
 R32_MODE SET 2
 R32_NE SET 0
@@ -1206,6 +1281,15 @@ R32_ROWS SET 0
  R32_L7
  endif
  ds 7 - R32_NE, 0
+R32_GLook7
+R32_MODE SET 6
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ ds 7 - R32_NE, 0
 R32_GMed7
 R32_MODE SET 2
 R32_NE SET 0
@@ -1215,6 +1299,56 @@ R32_ROWS SET 0
  R32_L7
  endif
  ds 3 - R32_NM, 255
+ endif
+R32_GLookLo
+ if R32_NLEVELS > 0
+ .byte <R32_GLook0
+ endif
+ if R32_NLEVELS > 1
+ .byte <R32_GLook1
+ endif
+ if R32_NLEVELS > 2
+ .byte <R32_GLook2
+ endif
+ if R32_NLEVELS > 3
+ .byte <R32_GLook3
+ endif
+ if R32_NLEVELS > 4
+ .byte <R32_GLook4
+ endif
+ if R32_NLEVELS > 5
+ .byte <R32_GLook5
+ endif
+ if R32_NLEVELS > 6
+ .byte <R32_GLook6
+ endif
+ if R32_NLEVELS > 7
+ .byte <R32_GLook7
+ endif
+R32_GLookHi
+ if R32_NLEVELS > 0
+ .byte >R32_GLook0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_GLook1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_GLook2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_GLook3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_GLook4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_GLook5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_GLook6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_GLook7
  endif
 R32_GEnemyLo
  if R32_NLEVELS > 0

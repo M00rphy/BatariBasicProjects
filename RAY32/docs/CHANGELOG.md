@@ -42,3 +42,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 ## v0.2 (kernel)
 - Enemy-slot thresholds in `ray0.inc`/`ray1.inc` fixed: levels with exactly 4 or 6 enemies now target every enemy. CRIPTA (5/7/3 enemies) still passes `tests/playtest.cjs` (three levels, boss, victory, 262-line frames); `dist/CRIPTA_2600_16K.bin` and its SHA-256 in `VALIDATION.md` were regenerated.
 - Removed `prototype/crypt_bb` and `prototype/crypt_ray` (history keeps them); `crypt_3d` is the single example.
+- Enemy look is now data: `enemy x,y hp N look K` (kernel table `GLook`, hybrid build); verified targeting slots with looks 2,1,0.

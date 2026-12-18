@@ -150,6 +150,9 @@ R32_ROWS SET R32_ROWS+1
  if R32_MODE == 4
  .byte {3}
  endif
+ if R32_MODE == 6
+ .byte {4}
+ endif
 R32_NE SET R32_NE+1
  if R32_NE > R32_SLOTS
  echo "*** RAY32 ERROR: too many enemies in a level; R32_SLOTS =", R32_SLOTS

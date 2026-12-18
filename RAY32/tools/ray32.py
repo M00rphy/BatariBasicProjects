@@ -89,9 +89,9 @@ def parse(text):
                         j += 1
                     j += 1
                 elif t[0] == "enemy":
-                    m = re.fullmatch(r"enemy\s+(\d+)\s*,\s*(\d+)(?:\s+hp\s+(\d+))?", l.strip())
-                    if not m: fail("use: enemy x,y hp N", ln)
-                    lv["enemies"].append((int(m[1]), int(m[2]), int(m[3] or 2), ln)); j += 1
+                    m = re.fullmatch(r"enemy\s+(\d+)\s*,\s*(\d+)(?:\s+hp\s+(\d+))?(?:\s+look\s+([0-2]))?", l.strip())
+                    if not m: fail("use: enemy x,y hp N look 0|1|2", ln)
+                    lv["enemies"].append((int(m[1]), int(m[2]), int(m[3] or 2), int(m[4] or 0), ln)); j += 1
                 elif t[0] == "medkit":
                     m = re.fullmatch(r"medkit\s+(\d+)\s*,\s*(\d+)", l.strip())
                     if not m: fail("use: medkit x,y", ln)
@@ -141,9 +141,9 @@ def gen_levels(levels):
             cells += ["1"] * (16 - len(cells))
             o.append(" R32_ROW " + ",".join(cells))
         rows = len(lv["map"])
-        for x, y, hp, ln in lv["enemies"]:
+        for x, y, hp, look, ln in lv["enemies"]:
             if y >= rows or x >= len(lv["map"][y][1]) or lv["map"][y][1][x] not in ".0": fail(f"level {k + 1}: enemy at {x},{y} is not on a floor cell", ln)
-            o.append(f" R32_ENEMY {x},{y},{hp}")
+            o.append(f" R32_ENEMY {x},{y},{hp},{look}")
         for x, y, ln in lv["meds"]:
             if y >= rows or x >= len(lv["map"][y][1]) or lv["map"][y][1][x] not in ".0": fail(f"level {k + 1}: medkit at {x},{y} is not on a floor cell", ln)
             o.append(f" R32_MED {x},{y}")
