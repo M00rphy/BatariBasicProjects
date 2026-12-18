@@ -4,7 +4,12 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(realpath "${1:-$ROOT/examples/cripta}")"
 OUT="$(realpath -m "${OUT_DIR:-$PROJECT/build}")"
 mkdir -p "$OUT"
-TC="${bB:-${BB_TOOLCHAIN:-}}"
+# Explicit override; otherwise prefer the project-local pinned installation.
+TC="${RAY32_TOOLCHAIN:-}"
+if [[ -z "$TC" && -f "$ROOT/.toolchain/bb-1.9/2600basic.wasm" ]]; then
+  TC="$ROOT/.toolchain/bb-1.9"
+fi
+if [[ -z "$TC" ]]; then TC="${BB_TOOLCHAIN:-${bB:-}}"; fi
 if [[ -z "$TC" && -f "$ROOT/../../toolchain/2600basic.wasm" ]]; then
   TC="$ROOT/../../toolchain"
 fi
@@ -14,6 +19,10 @@ if [[ -n "$TC" && -f "$TC/2600basic.wasm" ]]; then
   if command -v wasmtime >/dev/null && [[ "${RAY32_NODE_WASI:-0}" != 1 ]]; then
     RUN=(wasmtime run --dir=. --dir="$TC")
   else
+    if ! command -v node >/dev/null; then
+      echo "RAY32: Node.js or Wasmtime is required. Run bash $ROOT/setup.sh --install-deps." >&2
+      exit 1
+    fi
     RUN=(node --no-warnings "$ROOT/tools/wasi-run.cjs")
   fi
   PRE=("${RUN[@]}" "$TC/preprocess.wasm")

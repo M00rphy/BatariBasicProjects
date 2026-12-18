@@ -9,6 +9,19 @@ Experimental opt-in kernel/link profile for batari Basic, with **CRIPTA: Fork Ed
 
 ## Build and use
 
+### Quick setup on Pop!_OS / Ubuntu / Debian
+
+From the repository root:
+
+```sh
+bash RAY32/setup.sh --install-deps
+bash RAY32/play.sh
+```
+
+The setup downloads the pinned official bB 1.9 WASM release (including DASM), verifies its SHA-256, installs it under `RAY32/.toolchain/`, and compiles CRIPTA. The optional `--install-deps` switch installs missing system prerequisites and Stella using apt; without that switch setup performs no system package installation. No global bB environment changes or stock kernel replacements are needed. Subsequent builds use the pinned toolchain automatically. Use `RAY32_TOOLCHAIN=/path/to/toolchain` to override it.
+
+### Manual toolchain
+
 Install [batari Basic](https://github.com/batari-Basic/batari-Basic) 1.9 (native or WASM) and DASM. The WASM distribution has DASM included. The following is the Linux build path.
 
 ```sh
