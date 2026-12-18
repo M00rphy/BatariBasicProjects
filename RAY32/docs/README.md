@@ -7,6 +7,7 @@ game content: maps, enemies, sprites, colours and game rules all live in your pr
 |---|---|
 | [GETTING_STARTED.md](GETTING_STARTED.md) | build and run your first 3D game in ten minutes |
 | [TUTORIAL.md](TUTORIAL.md) | follow a complete, tested walk-through from an empty folder to your own game |
+| [TITLESCREEN.md](TITLESCREEN.md) | make title-screen images from text or PNG without visualbB |
 | [R32_LANGUAGE.md](R32_LANGUAGE.md) | write `game.r32` (levels, sprites, colours, logic) -- the friendly front end |
 | [LOGIC_API.md](LOGIC_API.md) | write your own game rules in BASIC: variables, calls, status codes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | understand banks, RAM, how RAY32 coexists with bB (and what the middleware generates) |

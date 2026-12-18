@@ -168,7 +168,7 @@ python3 /path/to/RAY32/tools/make_title.py titlescreen "CRIPTA" "FIRE" --color 3
 ```
 It rewrites `48x1_1_image.asm` and `48x1_2_image.asm`; your `titlescreen_layout.asm` must list
 `draw_48x1_1` and `draw_48x1_2` (the example uses `draw_space 40`, `draw_48x1_1`, `draw_space 20`, `draw_48x1_2`).
-For real artwork use visualbB's title editor instead.
+For real artwork convert a PNG with `tools/png2title.py` (see [TITLESCREEN.md](TITLESCREEN.md)).
 
 **End-screen words:** `r32 text win WIN` / `r32 text defeat RIP` (see R32_LANGUAGE.md).
 
