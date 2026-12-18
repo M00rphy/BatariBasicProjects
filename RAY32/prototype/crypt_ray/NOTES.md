@@ -48,3 +48,18 @@ radar windows), so the map is written once and the radar is derived from it. Out
 to the kernel's built-in tables for the three original levels. DASM quirks found: a macro call with fewer
 args than referenced fails ("Not enough args"), and very long macro lines crash dasm.wasm in the listing
 writer -- keep generated lines short.
+
+## Stage 3b: sprites and palette defined in game.bas
+`R32_CUSTOM_ASSETS = 1` makes the engine call three palette macros and `R32_SPRITES` from game.bas:
+
+     MAC R32_SPRITES
+     R32_PAGE R32_SpriteSkullFar   ; 256-byte page, aligned by the engine
+     R32_AT 80                     ; pad to offset 80 (enemy shape sits here; offset 128 holds the end-screen glyph)
+     .byte 24,126,90,255,219,126,36,66
+     R32_PAGEEND                   ; pads to 256, errors if you overflow
+     ...                           ; pages: SpriteVelFar/Near, SpriteSkullFar/Near, SpriteKingFar/Near, SpriteMedFar/Near
+     ENDM
+     MAC R32_WALLCOLORS  / R32_WALLDARKS / R32_SPRITECOLORS   ; .byte one entry per level
+
+Verified: all 8 pages byte-identical to the built-in sprites, and editing a shape/colour in game.bas changes the ROM.
+Kind 0/1/2 enemies = Vel/Skull/King pages; Far = distant (8 lines), Near = close (16 lines).

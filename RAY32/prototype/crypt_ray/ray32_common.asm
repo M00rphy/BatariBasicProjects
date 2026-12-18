@@ -136,6 +136,25 @@ R32_ROWS SET R32_ROWS+1
  endif
 R32_NE SET R32_NE+1
  ENDM
+ MAC R32_PAGE
+ align 256
+{1}
+R32_PG SET *
+ ENDM
+ MAC R32_AT
+ if (* - R32_PG) > {1}
+ echo "*** RAY32 ERROR: sprite data overlaps offset", {1}
+ err
+ endif
+ ds {1} - (* - R32_PG), 0
+ ENDM
+ MAC R32_PAGEEND
+ if (* - R32_PG) > 256
+ echo "*** RAY32 ERROR: sprite page larger than 256 bytes"
+ err
+ endif
+ ds 256 - (* - R32_PG), 0
+ ENDM
  MAC R32_MED
  if R32_MODE == 2
  .byte {1}|({2}<<4)

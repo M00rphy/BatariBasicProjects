@@ -512,9 +512,24 @@ R32_RenderRows
  .byte 9,9,9,9,8,8,8,8,7,7,7,7,6,6,6,6,5,5,5,5,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9
 R32_Background
  .byte 144,144,144,144,144,144,144,144,146,146,146,146,146,146,146,146,146,146,146,146,144,144,144,144,144,144,144,144,128,128,128,128,128,128,128,128,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,8,8,8,8
-R32_WallColor .byte $9c,$4c,$6c
-R32_WallDark .byte $96,$46,$66
-R32_SpriteColor .byte $2e,$0e,$1e
+R32_WallColor
+ if R32_CUSTOM_ASSETS
+ R32_WALLCOLORS
+ else
+ .byte $9c,$4c,$6c
+ endif
+R32_WallDark
+ if R32_CUSTOM_ASSETS
+ R32_WALLDARKS
+ else
+ .byte $96,$46,$66
+ endif
+R32_SpriteColor
+ if R32_CUSTOM_ASSETS
+ R32_SPRITECOLORS
+ else
+ .byte $2e,$0e,$1e
+ endif
 R32_SpriteHi
  .byte >R32_SpriteVelFar,>R32_SpriteVelNear,>R32_SpriteSkullFar,>R32_SpriteSkullNear,>R32_SpriteKingFar,>R32_SpriteKingNear
 R32_TorchL .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
@@ -532,7 +547,7 @@ R32_HPbits
  .byte 255,255,255,255,255
 R32_TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
  if R32_CUSTOM_ASSETS
- include "sprites.inc"
+ R32_SPRITES
  else
  align 256
 R32_SpriteVelFar

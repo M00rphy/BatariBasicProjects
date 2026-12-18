@@ -125,11 +125,22 @@ gd_spec, gd_gen = split_defaults("ray32/defaults/gamedata.inc", "GMoveX")
 game_text = (inline("ray32/game.inc") + "\n"
              + with_custom("", radar_custom() + "\n" + rad_row, inline("ray32/defaults/radar.inc")) + "\n"
              + with_custom("", game_custom(), gd_spec) + "\n" + gd_gen)
+def main_src():
+    t = read("ray32/main.inc")
+    blk = re.compile(r' if R32_CUSTOM_ASSETS\n include "sprites\.inc"\n else\n include "ray32/defaults/sprites\.inc"\n endif')
+    t, n = blk.subn(lambda m: " if R32_CUSTOM_ASSETS\n R32_SPRITES\n else\n" + inline("ray32/defaults/sprites.inc") + "\n endif", t)
+    assert n == 1
+    for nm, mac in (("WallColor", "R32_WALLCOLORS"), ("WallDark", "R32_WALLDARKS"), ("SpriteColor", "R32_SPRITECOLORS")):
+        pat_ = re.compile(rf'(?m)^{nm} (\.byte [^\n]+)$')
+        t, n = pat_.subn(lambda m: f"{nm}\n if R32_CUSTOM_ASSETS\n {mac}\n else\n {m.group(1)}\n endif", t)
+        assert n == 1, nm
+    return "\n".join(inline_text(t))
+
 sources = {
     "b0": ray_src(0),
     "b1": ray_src(1),
     "b2": game_text,
-    "b3": inline("ray32/main.inc"),
+    "b3": main_src(),
 }
 layout = inline("ray32/layout.inc")
 KEEP = {"processor", "include", "ifconst", "ifnconst", "endif", "if", "else", "align",
@@ -220,6 +231,25 @@ R32_ROWS SET R32_ROWS+1
  .byte {3}
  endif
 R32_NE SET R32_NE+1
+ ENDM
+ MAC R32_PAGE
+ align 256
+{1}
+R32_PG SET *
+ ENDM
+ MAC R32_AT
+ if (* - R32_PG) > {1}
+ echo "*** RAY32 ERROR: sprite data overlaps offset", {1}
+ err
+ endif
+ ds {1} - (* - R32_PG), 0
+ ENDM
+ MAC R32_PAGEEND
+ if (* - R32_PG) > 256
+ echo "*** RAY32 ERROR: sprite page larger than 256 bytes"
+ err
+ endif
+ ds 256 - (* - R32_PG), 0
  ENDM
  MAC R32_MED
  if R32_MODE == 2
