@@ -1,0 +1,8 @@
+; CRIPTA title theme: slow minor theme, melody on voice 0, drone bass on voice 1
+tempo 78
+tone0 auto
+tone1 12
+vol0 8
+vol1 5
+v0: A4/2 C5/4 B4/4 A4/2 E4/2 F4/4 E4/4 D4/2. r/4 A4/2 C5/4 D5/4 E5/2 C5/2 B4/4 A4/4 G#4/2. r/4
+v1: A2/1 A2/1 D3/1 E3/1 A2/1 A2/1 F3/1 E3/1

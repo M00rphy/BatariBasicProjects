@@ -133,6 +133,9 @@ def parse(text):
             body, i2 = block(i)
             if w[2] not in PAGE or w[3] not in ("far", "near"): fail("sprite names: enemy0 enemy1 enemy2 medkit, then far|near", i + 1)
             sprites[(w[2], w[3])] = art_bytes([l for _, l in body if l.strip()], i + 1); i = i2
+        elif kind == "music":
+            if len(w) < 4: fail("use: r32 music <Name> <file.r32m|file.mid> [mono] [noloop] [var q]", i + 1)
+            user.append(make_music(w[2], w[3], [x.lower() for x in w[4:]], i + 1)); i += 1
         elif kind == "text":
             if len(w) < 3 or w[2].lower() not in DEFAULT_TEXT: fail("use: r32 text win WIN   or   r32 text defeat RIP", i + 1)
             txt = raw.split(None, 3)[3].strip().strip('"').upper() if len(w) > 3 else ""
@@ -154,6 +157,21 @@ def parse(text):
         else:
             fail(f"unknown directive 'r32 {kind}'", i + 1)
     return user, levels, sprites, colors, logic
+
+def make_music(name, path, opts, line):
+    """r32 music: turn a song file into bB code (player + data) placed in the game's own bank"""
+    import r32music
+    if not re.fullmatch(r"[A-Za-z]\w*", name): fail("music name must be a plain word", line)
+    f = (SRC_DIR / path)
+    if not f.exists(): fail(f"music file not found: {f}", line)
+    var = opts[opts.index("var") + 1] if "var" in opts else "a"
+    if f.suffix.lower() in (".mid", ".midi"): song = r32music.song_from_midi(f)
+    else: song = r32music.parse_text(f.read_text())
+    events, rep = r32music.compile_song(song)
+    if not events: fail("the song is empty", line)
+    code = r32music.bb_code(events, name, var, "mono" in opts or not song.notes[1], "noloop" not in opts, "data" in opts, song.fps)
+    print(f"ray32: music {name}: {len(events)} steps, {sum(d for d, _ in events) / song.fps:.1f} s" + (f", {len(rep['bad'])} notes out of tune" if rep["bad"] else ""))
+    return code
 
 # ---------- generation ----------
 def gen_levels(levels):
@@ -264,11 +282,14 @@ def new_project(args):
     shutil.copy(tpl, target)
     print(f"ray32: created {target} from {tpl.name}.\n       Build it with:  python3 {Path(__file__).resolve()} {target} --build --run")
 
+SRC_DIR = Path(".")
+
 def main():
+    global SRC_DIR
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
     if args[0] == "new": return new_project(args)
-    src = Path(args[0]); out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
+    src = Path(args[0]); SRC_DIR = src.resolve().parent; out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
     out.mkdir(parents=True, exist_ok=True)
     user, levels, sprites, colors, logic = parse(src.read_text())
     if not levels: fail("no 'r32 level' blocks found")

@@ -4,10 +4,127 @@
  rem Everything outside the r32 blocks is plain batari Basic.
 
  set kernel_options pfcolors
+ gosub ThemeInit
 TitleLoop
  gosub titledrawscreen bank2
- if joy0fire || switchreset then goto R32Start bank12
+ gosub ThemeTick
+ if joy0fire || switchreset then goto StartGame
  goto TitleLoop
+StartGame
+ gosub ThemeStop
+ goto R32Start bank12
+
+ rem title music: written in music/cripta_theme.r32m (a text song or a .mid file works)
+   rem  ==============================================================
+   rem  Theme: 22 steps, 155 bytes, 24.6 s  (made by r32music.py)
+   rem  Use:  gosub ThemeInit once, then  gosub ThemeTick  once per frame (after drawscreen / your title loop),
+   rem        gosub ThemeStop to silence it.  Keep this block in the same bank as the code that calls it.
+   rem  Variables: a (note timer), x and y (used by sdata)
+   rem  ==============================================================
+   dim ThemeTimer = a
+
+ThemeInit
+   ThemeTimer = 1
+   AUDV0 = 0 : AUDV1 = 0
+   goto ThemeSetup
+
+ThemeTick
+   ThemeTimer = ThemeTimer - 1
+   if ThemeTimer > 0 then goto ThemeTickDone
+   temp4 = sread(ThemeData)
+   temp5 = sread(ThemeData)
+   temp6 = sread(ThemeData)
+   if temp4 = 255 then goto ThemeEnd
+   AUDV0 = temp4 : AUDC0 = temp5 : AUDF0 = temp6
+   temp4 = sread(ThemeData)
+   temp5 = sread(ThemeData)
+   temp6 = sread(ThemeData)
+   AUDV1 = temp4 : AUDC1 = temp5 : AUDF1 = temp6
+   ThemeTimer = sread(ThemeData)
+ThemeTickDone
+   return
+
+ThemeEnd
+   gosub ThemeInit
+   return
+
+ThemeStop
+   AUDV0 = 0 : AUDV1 = 0
+   ThemeTimer = 255
+   return
+
+ThemeSetup
+   sdata ThemeData = x
+  8,12,11
+  5,12,23
+  92
+  8,4,29
+  5,12,23
+  46
+  8,4,31
+  5,12,23
+  46
+  8,4,31
+  0,0,0
+  1
+  8,12,11
+  5,12,23
+  92
+  8,12,15
+  5,12,23
+  92
+  8,12,14
+  5,12,17
+  46
+  8,12,15
+  5,12,17
+  47
+  8,12,17
+  5,12,17
+  92
+  8,12,17
+  5,12,15
+  46
+  0,0,0
+  5,12,15
+  46
+  8,12,11
+  5,12,15
+  92
+  8,4,29
+  5,12,23
+  47
+  8,4,26
+  5,12,23
+  46
+  8,4,23
+  5,12,23
+  91
+  8,4,23
+  0,0,0
+  1
+  8,4,29
+  5,12,23
+  92
+  8,4,31
+  5,12,23
+  47
+  8,12,11
+  5,12,23
+  46
+  8,12,12
+  5,12,14
+  138
+  0,0,0
+  5,12,14
+  46
+  0,0,0
+  5,12,15
+  185
+  255
+end
+   return
+
 
  bank 2
  asm

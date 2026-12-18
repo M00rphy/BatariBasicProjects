@@ -3,10 +3,18 @@ rem Build and run:  python3 ../../tools/ray32.py game.r32 --build --run
 rem Everything outside the r32 blocks is plain batari Basic.
 
  set kernel_options pfcolors
+ gosub ThemeInit
 TitleLoop
  gosub titledrawscreen bank2
- if joy0fire || switchreset then goto R32Start bank12
+ gosub ThemeTick
+ if joy0fire || switchreset then goto StartGame
  goto TitleLoop
+StartGame
+ gosub ThemeStop
+ goto R32Start bank12
+
+rem title music: written in music/cripta_theme.r32m (a text song or a .mid file works)
+r32 music Theme music/cripta_theme.r32m
 
  bank 2
  asm

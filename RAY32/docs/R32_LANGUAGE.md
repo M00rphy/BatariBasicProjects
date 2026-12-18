@@ -8,6 +8,9 @@ RAY32 needs, and writes a normal `game.bas`. Every block ends with a line contai
 `A-Z 0-9 ! -` and space, drawn in a built-in 3x5 font (two letters per player sprite). Without these lines the words are
 WIN and RIP. Tested: both screens render legibly in the emulator.
 
+## Music
+`r32 music Name file.r32m|file.mid [mono] [noloop] [data] [var q]` inserts a song (player + data) in your own bB code; see MUSIC.md.
+
 ## Title screen
 The bB titlescreen kernel works in front of the game (see TUTORIAL 6b). `python3 tools/make_title.py <titlescreen folder> "CRIPTA" "FIRE" --color 34`
 writes the title images (two lines of up to 6 letters) without any art tool.

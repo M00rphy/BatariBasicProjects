@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RAY32 music editor (Atari 2600 / TIA)</title>
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 0; background: #1b1d22; color: #ddd; }
+  header { padding: 8px 12px; background: #262a31; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  header label { display: flex; gap: 4px; align-items: center; }
+  select, input, button { background: #323843; color: #eee; border: 1px solid #555; border-radius: 3px; padding: 3px 6px; font: inherit; }
+  button { cursor: pointer; } button:hover { background: #3f4756; }
+  input[type=number] { width: 56px; }
+  .voice { display: flex; gap: 6px; align-items: center; padding: 2px 8px; border-radius: 4px; border: 1px solid #555; }
+  .v0 { border-color: #5aa9ff; } .v1 { border-color: #ffb44d; }
+  #wrap { overflow: auto; height: calc(100vh - 150px); position: relative; }
+  canvas { display: block; }
+  #info { padding: 6px 12px; color: #aab; min-height: 18px; }
+  textarea { width: 100%; height: 80px; background: #14161a; color: #cde; border: 1px solid #444; box-sizing: border-box; font: 12px monospace; }
+  .hint { color: #889; }
+</style>
+</head>
+<body>
+<header>
+  <b>RAY32 music editor</b>
+  <label>Tempo <input id="tempo" type="number" min="40" max="300" value="120"></label>
+  <label>Bars <input id="bars" type="number" min="1" max="32" value="4"></label>
+  <label>Note length
+    <select id="len"><option value="1">1/16</option><option value="2" selected>1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="16">1</option></select></label>
+  <span class="voice v0"><label><input type="radio" name="voice" value="0" checked> <b>Voice 0</b></label>
+    tone <select id="tone0"></select> vol <input id="vol0" type="number" min="0" max="15" value="8"></span>
+  <span class="voice v1"><label><input type="radio" name="voice" value="1"> <b>Voice 1</b></label>
+    tone <select id="tone1"></select> vol <input id="vol1" type="number" min="0" max="15" value="6"></span>
+  <button id="play">&#9654; Play (space)</button>
+  <button id="clear">Clear</button>
+  <button id="save">Save .r32m</button>
+  <button id="load">Open .r32m</button>
+  <input id="file" type="file" accept=".r32m,.txt" style="display:none">
+</header>
+<div id="info"></div>
+<div id="wrap"><canvas id="roll"></canvas></div>
+<div style="padding:8px 12px">
+  <div class="hint">Click an empty cell to add a note of the chosen length to the selected voice; click a note (or right-click) to remove it.
+  Blue = voice 0, orange = voice 1; red outline = more than 35 cents out of tune once fitted to the TIA. Save the .r32m and run
+  <code>python3 tools/r32music.py song.r32m</code> to get the batari Basic code. To start from a real MIDI file:
+  <code>python3 tools/r32music.py tune.mid --to-text</code> and open the .r32m here.</div>
+  <textarea id="text" readonly></textarea>
+</div>
+<script>
+// ---------- TIA model (same tables and fitting as tools/r32music.py) ----------
+const TONES = {4:["Pure",2],12:["Pure lower",6],1:["Buzzy",15],6:["Pure buzzy",31],7:["Reedy",31],14:["Electronic",93]};
+const BASE = 31440, AUTO = [4,12];
+const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+function fitNote(midi, tones) {
+  const hz = midiHz(midi); let best = null;
+  for (const t of tones) for (let f = 0; f < 32; f++) {
+    const c = 1200 * Math.log2((BASE / TONES[t][1] / (f + 1)) / hz);
+    if (!best || Math.abs(c) < Math.abs(best[0]) - 0.5) best = [c, t, f];
+  }
+  return best;
+}
+function octaveShift(notes, tones) {
+  if (!notes.length) return 0; let best = null;
+  for (let sh = -36; sh <= 36; sh += 12) {
+    let err = 0;
+    for (const n of notes) err += Math.pow(Math.min(Math.abs(fitNote(n.p + sh, tones)[0]), 150), 2) + Math.pow(Math.abs(sh) * 4, 2) * 0.01;
+    if (!best || err < best[0]) best = [err, sh];
+  }
+  return best[1];
+}
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const noteName = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const NB = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const noteNumber = s => { const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(s); if (!m) throw new Error("bad note " + s);
+  return 12 * (+m[3] + 1) + NB[m[1].toUpperCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); };
+
+// ---------- song state ----------
+const LOW = 36, HIGH = 96;                      // C2 .. C7
+const S = { tempo: 120, bars: 4, tone: ["auto","auto"], vol: [8,6], notes: [[],[]] };   // note: {s: step, l: steps, p: midi}
+let sel = 0;
+const STEPS_PER_BAR = 16, CW = 22, RH = 12, LEFT = 44;
+
+const $ = id => document.getElementById(id);
+for (const k of [0,1]) {
+  const sl = $("tone" + k); sl.innerHTML = '<option value="auto">auto (4/12)</option>' + Object.entries(TONES).map(([t,[n]]) => `<option value="${t}">${t} ${n}</option>`).join("");
+  sl.value = S.tone[k]; sl.onchange = () => { S.tone[k] = sl.value; redraw(); };
+  $("vol" + k).onchange = e => { S.vol[k] = Math.max(0, Math.min(15, +e.target.value)); redraw(); };
+}
+document.querySelectorAll("input[name=voice]").forEach(r => r.onchange = () => sel = +r.value);
+$("tempo").onchange = e => { S.tempo = +e.target.value; redraw(); };
+$("bars").onchange = e => { S.bars = Math.max(1, Math.min(32, +e.target.value)); size(); redraw(); };
+
+const cv = $("roll"), cx = cv.getContext("2d");
+function size() { cv.width = LEFT + S.bars * STEPS_PER_BAR * CW; cv.height = (HIGH - LOW + 1) * RH; }
+const black = p => [1,3,6,8,10].includes(p % 12);
+
+function tuned(k) { const tones = S.tone[k] === "auto" ? AUTO : [+S.tone[k]]; return { tones, sh: octaveShift(S.notes[k].map(n => ({p: n.p})), tones) }; }
+
+function redraw() {
+  cx.fillStyle = "#14161a"; cx.fillRect(0, 0, cv.width, cv.height);
+  for (let p = HIGH; p >= LOW; p--) {
+    const y = (HIGH - p) * RH;
+    cx.fillStyle = black(p) ? "#1a1c21" : "#20232a"; cx.fillRect(LEFT, y, cv.width - LEFT, RH);
+    cx.fillStyle = black(p) ? "#111" : "#ddd"; cx.fillRect(0, y, LEFT - 2, RH - 1);
+    if (!black(p)) { cx.fillStyle = "#334"; cx.font = "9px sans-serif"; if (p % 12 === 0 || p % 12 === 7) cx.fillText(noteName(p), 4, y + 9); }
+    cx.strokeStyle = "#2a2d35"; cx.beginPath(); cx.moveTo(LEFT, y); cx.lineTo(cv.width, y); cx.stroke();
+  }
+  for (let s = 0; s <= S.bars * STEPS_PER_BAR; s++) {
+    cx.strokeStyle = s % STEPS_PER_BAR === 0 ? "#6a7080" : s % 4 === 0 ? "#3d424d" : "#262930";
+    cx.beginPath(); cx.moveTo(LEFT + s * CW, 0); cx.lineTo(LEFT + s * CW, cv.height); cx.stroke();
+  }
+  for (const k of [0,1]) {
+    const { tones, sh } = tuned(k);
+    for (const n of S.notes[k]) {
+      const fit = fitNote(n.p + sh, tones), bad = Math.abs(fit[0]) > 35;
+      cx.fillStyle = k ? "#ffb44d" : "#5aa9ff"; cx.globalAlpha = 0.9;
+      cx.fillRect(LEFT + n.s * CW + 1, (HIGH - n.p) * RH + 1, n.l * CW - 2, RH - 2); cx.globalAlpha = 1;
+      if (bad) { cx.strokeStyle = "#ff3b3b"; cx.lineWidth = 2; cx.strokeRect(LEFT + n.s * CW + 1, (HIGH - n.p) * RH + 1, n.l * CW - 2, RH - 2); cx.lineWidth = 1; }
+    }
+  }
+  if (playHead >= 0) { cx.strokeStyle = "#fff"; cx.beginPath(); cx.moveTo(LEFT + playHead * CW, 0); cx.lineTo(LEFT + playHead * CW, cv.height); cx.stroke(); }
+  $("text").value = toText();
+  const total = S.notes[0].length + S.notes[1].length;
+  const sh = [0,1].map(k => tuned(k).sh / 12);
+  $("info").textContent = `${S.notes[0].length} + ${S.notes[1].length} notes, ${(S.bars * 4 * 60 / S.tempo).toFixed(1)} s` +
+    (sh[0] || sh[1] ? `  -  r32music will move voice ${sh[0] ? "0 by " + sh[0] : ""}${sh[0] && sh[1] ? " and voice " : ""}${sh[1] ? (sh[0] ? "" : "1 ") + "by " + sh[1] : ""} octave(s) to fit the TIA range` : "") +
+    (total ? "" : "  -  click on the grid to add notes");
+}
+
+function cellAt(ev) {
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  return { s: Math.floor((x - LEFT) / CW), p: HIGH - Math.floor(y / RH) };
+}
+cv.oncontextmenu = e => { e.preventDefault(); remove(cellAt(e)); };
+cv.onclick = e => {
+  const c = cellAt(e); if (c.s < 0 || c.p < LOW || c.p > HIGH) return;
+  if (remove(c)) return;
+  const l = +$("len").value;
+  S.notes[sel] = S.notes[sel].filter(n => !(n.s < c.s + l && c.s < n.s + n.l));    // a voice plays one note at a time
+  S.notes[sel].push({ s: c.s, l, p: c.p }); S.notes[sel].sort((a, b) => a.s - b.s);
+  preview(c.p); redraw();
+};
+function remove(c) {
+  for (const k of [sel, 1 - sel]) {
+    const i = S.notes[k].findIndex(n => n.p === c.p && c.s >= n.s && c.s < n.s + n.l);
+    if (i >= 0) { S.notes[k].splice(i, 1); redraw(); return true; }
+  }
+  return false;
+}
+
+// ---------- text format (.r32m) ----------
+function toText() {
+  const q = 3600 / S.tempo, fr = s => Math.round(s * q / 4), out = [`tempo ${S.tempo}`, `tone0 ${S.tone[0]}`, `tone1 ${S.tone[1]}`, `vol0 ${S.vol[0]}`, `vol1 ${S.vol[1]}`];
+  for (const k of [0,1]) {
+    if (!S.notes[k].length) continue; let t = 0; const tk = [];
+    for (const n of S.notes[k]) { const a = fr(n.s), b = fr(n.s + n.l); if (a > t) tk.push("r*" + (a - t)); tk.push(noteName(n.p) + "*" + (b - a)); t = b; }
+    out.push(`v${k}: ` + tk.join(" "));
+  }
+  return out.join("\n") + "\n";
+}
+function fromText(txt) {
+  const n = { tempo: 120, tone: ["auto","auto"], vol: [8,6], notes: [[],[]] }; const pend = [];
+  for (let raw of txt.split("\n")) {
+    const line = raw.replace(/\s*(;|\/\/).*$/, "").trim(); if (!line) continue; let m;
+    if ((m = /^tempo\s+([\d.]+)$/i.exec(line))) n.tempo = +m[1];
+    else if ((m = /^tone([01])\s+(\w+)$/i.exec(line))) n.tone[+m[1]] = m[2];
+    else if ((m = /^vol([01])\s+(\d+)$/i.exec(line))) n.vol[+m[1]] = +m[2];
+    else if ((m = /^v([01])\s*:\s*(.*)$/i.exec(line))) pend.push([+m[1], m[2]]);
+  }
+  const q = 3600 / n.tempo, step = q / 4, pos = [0, 0], last = ["4","4"]; let maxEnd = 0;
+  for (const [v, body] of pend) for (const tok of body.split(/\s+/)) {
+    const m = /^([A-Ga-g][#b]?-?\d|[rR])(?:\/(\d+)(\.?)|\*(\d+))?$/.exec(tok); if (!m) throw new Error("bad token " + tok);
+    let frames; if (m[4]) frames = +m[4]; else { const d = m[2] || last[v]; last[v] = d; frames = q * 4 / +d * (m[3] ? 1.5 : 1); }
+    if (!/^[rR]$/.test(m[1])) n.notes[v].push({ s: Math.round(pos[v] / step), l: Math.max(1, Math.round(frames / step)), p: noteNumber(m[1]) });
+    pos[v] += frames; maxEnd = Math.max(maxEnd, pos[v]);
+  }
+  Object.assign(S, { tempo: n.tempo, tone: n.tone, vol: n.vol, notes: n.notes, bars: Math.min(32, Math.max(1, Math.ceil(maxEnd / step / STEPS_PER_BAR))) });
+  $("tempo").value = S.tempo; $("bars").value = S.bars;
+  for (const k of [0,1]) { $("tone" + k).value = S.tone[k]; $("vol" + k).value = S.vol[k]; }
+  size(); redraw();
+}
+$("save").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([toText()], { type: "text/plain" })); a.download = "song.r32m"; a.click(); };
+$("load").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { fromText(t); } catch (err) { alert(err.message); } }); };
+$("clear").onclick = () => { S.notes = [[],[]]; redraw(); };
+
+// ---------- playback (square waves at the pitch the TIA would really produce) ----------
+let ac = null, playHead = -1, timer = null, playing = false, stopAt = 0;
+function tone(freq, vol, t0, dur) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol / 15 * 0.15, t0); g.gain.setValueAtTime(0, t0 + dur - 0.004); o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+}
+function freqOf(k, p) { const { tones, sh } = tuned(k); const [, t, f] = fitNote(p + sh, tones); return BASE / TONES[t][1] / (f + 1); }
+function preview(p) { if (!ac) ac = new AudioContext(); const k = sel; tone(freqOf(k, p), S.vol[k], ac.currentTime, 0.25); }
+function play() {
+  if (playing) { stop(); return; }
+  if (!ac) ac = new AudioContext(); ac.resume();
+  const step = 60 / S.tempo / 4, t0 = ac.currentTime + 0.05;
+  for (const k of [0,1]) for (const n of S.notes[k]) tone(freqOf(k, n.p), S.vol[k], t0 + n.s * step, n.l * step * 0.97);
+  stopAt = S.bars * STEPS_PER_BAR; playing = true; $("play").textContent = "\u25A0 Stop";
+  timer = setInterval(() => { playHead = (ac.currentTime - t0) / step; if (playHead >= stopAt) stop(); else redraw(); }, 40);
+}
+function stop() { clearInterval(timer); playing = false; playHead = -1; $("play").innerHTML = "&#9654; Play (space)"; if (ac) { ac.close(); ac = null; } redraw(); }
+$("play").onclick = play;
+document.addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") { e.preventDefault(); play(); } });
+
+size(); redraw();
+document.getElementById("wrap").scrollTop = (HIGH - 84) * RH;
+// demo: ?demo loads a short tune (used for testing)
+if (location.search.includes("demo")) fromText(`tempo 140
+vol0 8
+vol1 5
+tone1 12
+v0: E5/4 E5/4 F5/4 G5/4 G5/4 F5/4 E5/4 D5/4 C5/4 C5/4 D5/4 E5/4 E5/4. D5/8 D5/2
+v1: C3/2 C3/2 G3/2 G3/2 C3/2 C3/2 G3/2 G3/2
+`);
+if (location.search.includes("demo")) document.body.setAttribute("data-text", toText());
+</script>
+</body>
+</html>
