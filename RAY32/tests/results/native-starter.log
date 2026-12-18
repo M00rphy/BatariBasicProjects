@@ -1,0 +1,32 @@
+
+START OF PASS: 1
+
+----------------------------------------------------------------------
+SEGMENT NAME                 INIT PC  INIT RPC FINAL PC FINAL RPC
+INITIAL CODE SEGMENT                  10000                            10000                  
+----------------------------------------------------------------------
+389 references to unknown symbols.
+630 events requiring another assembler pass.
+ - Expression in mnemonic not resolved.
+ - Expression in a DC not resolved.
+ - IF: Expression not resolved.
+ - Label defined after it has been referenced (forward reference).
+
+
+START OF PASS: 2
+
+----------------------------------------------------------------------
+SEGMENT NAME                 INIT PC  INIT RPC FINAL PC FINAL RPC
+INITIAL CODE SEGMENT                  10000                            10000                  
+----------------------------------------------------------------------
+0 references to unknown symbols.
+0 events requiring another assembler pass.
+
+ Bank 0 bytes used:  3858
+ Bank 1 bytes used:  3858
+      1216 bytes of ROM space left
+ Bank 2 bytes used:  2816
+ Bank 3 bytes used:  3328
+
+Complete. (0)
+PASS independent starter: default assets, motion, rotation, all steady NTSC frames 262 lines { '262': 165 }

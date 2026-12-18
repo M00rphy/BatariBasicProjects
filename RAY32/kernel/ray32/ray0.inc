@@ -1,4 +1,4 @@
-@Entry
+R0Entry
  ; Two 256-entry pages per table: 8 headings × 32 rays.
  ; Direct addressing replaces repeated indirect-pointer construction.
  lda angle
@@ -12,18 +12,18 @@
  tay
  lda angle
  and #8
- bne @HighDir
- lda @X,y
+ bne R0HighDir
+ lda R0X,y
  sta hit
- lda @Y,y
+ lda R0Y,y
  sta tmp
- jmp @DirsReady
-@HighDir
- lda @X+256,y
+ jmp R0DirsReady
+R0HighDir
+ lda R0X+256,y
  sta hit
- lda @Y+256,y
+ lda R0Y+256,y
  sta tmp
-@DirsReady
+R0DirsReady
  lda hit
  and #$f0
  sta mask
@@ -31,20 +31,20 @@
  and #15
  ora mask
  tax
- lda @DeltaByCode,x
+ lda R0DeltaByCode,x
  sta dx
  lda hit
  and #1
- bne @Xneg
+ bne R0Xneg
  lda #1
  sta stepx
- lda @Pos,x
- jmp @Xdone
-@Xneg
+ lda R0Pos,x
+ jmp R0Xdone
+R0Xneg
  lda #$ff
  sta stepx
- lda @Neg,x
-@Xdone
+ lda R0Neg,x
+R0Xdone
  sta tx
  lda tmp
  and #$f0
@@ -53,20 +53,20 @@
  and #15
  ora mask
  tax
- lda @DeltaByCode,x
+ lda R0DeltaByCode,x
  sta dy
  lda tmp
  and #1
- bne @Yneg
+ bne R0Yneg
  lda #16
  sta stepy
- lda @Pos,x
- jmp @Ydone
-@Yneg
+ lda R0Pos,x
+ jmp R0Ydone
+R0Yneg
  lda #$f0
  sta stepy
- lda @Neg,x
-@Ydone
+ lda R0Neg,x
+R0Ydone
  sta ty
  lda px
  lsr
@@ -79,7 +79,7 @@
  ora cell
  sta cell
  ldx level
- lda @MapHi,x
+ lda R0MapHi,x
  sta ptr+1
  lda #0
  sta ptr
@@ -87,20 +87,20 @@
  ; intervals, with additional rays around the aim point.
  lda ray
  and #3
- beq @SampleYes
+ beq R0SampleYes
  cmp #2
- bne @SampleNo
+ bne R0SampleNo
  lda ray
  cmp #12
- bcc @SampleNo
+ bcc R0SampleNo
  cmp #20
- bcs @SampleNo
-@SampleYes
+ bcs R0SampleNo
+R0SampleYes
  lda #1
  sta paircount
- lda @MedLo,x
+ lda R0MedLo,x
  sta ptr2
- lda @MedHi,x
+ lda R0MedHi,x
  sta ptr2+1
  ldy #0
  lda (ptr2),y
@@ -111,36 +111,36 @@
  iny
  lda (ptr2),y
  sta height
- jmp @SampleReady
-@SampleNo
+ jmp R0SampleReady
+R0SampleNo
  lda #0
  sta paircount
-@SampleReady
+R0SampleReady
  ; DDA: compare quantized perpendicular crossing times, step exactly one grid boundary
  lda #0
  sta hit
-@Step
+R0Step
  lda INTIM
- bmi @AbortNear
+ bmi R0AbortNear
  cmp band
- bcs @BudgetOK
+ bcs R0BudgetOK
  cmp #7
- bcc @AbortNear
+ bcc R0AbortNear
  ; If the blanking deadline approaches beyond four tiles, use the last
  ; quantized far silhouette rather than risk overrunning a frame.
  lda hit
  cmp #24
- bcc @AbortNear
+ bcc R0AbortNear
  lda #60
  sta hit
  ldx #0
- jmp @Wall
-@AbortNear
+ jmp R0Wall
+R0AbortNear
  jmp MainReturn
-@BudgetOK
+R0BudgetOK
  lda tx
  cmp ty
- bcs @StepY
+ bcs R0StepY
  sta hit
  clc
  adc dx
@@ -149,8 +149,8 @@
  lda cell
  clc
  adc stepx
- jmp @Lookup
-@StepY
+ jmp R0Lookup
+R0StepY
  lda ty
  sta hit
  clc
@@ -160,156 +160,156 @@
  lda cell
  clc
  adc stepy
-@Lookup
+R0Lookup
  sta cell
  tay
  lda (ptr),y
- beq @Empty
- jmp @Wall
-@Empty
+ beq R0Empty
+ jmp R0Wall
+R0Empty
  ; Bound distant geometry at the minimum representable wall height.
  lda hit
  cmp #60
- bcc @NearGeometry
- jmp @Wall
-@NearGeometry
+ bcc R0NearGeometry
+ jmp R0Wall
+R0NearGeometry
  lda paircount
- bne @EntitySample
- jmp @Step
-@EntitySample
+ bne R0EntitySample
+ jmp R0Step
+R0EntitySample
  ; choose nearest live visible enemy from traversed empty cells
  lda hit
  clc
  adc #4
- bcc @DOK
+ bcc R0DOK
  lda #255
-@DOK
+R0DOK
  sta tmp
  cmp #64
- bcc @InRange
- jmp @Again
-@InRange
+ bcc R0InRange
+ jmp R0Again
+R0InRange
  cmp tdist
- bcc @CheckEnemies
- beq @CompareTie
- jmp @CheckItems
-@CompareTie
+ bcc R0CheckEnemies
+ beq R0CompareTie
+ jmp R0CheckItems
+R0CompareTie
  ; ties favor the columns closer to the crosshair
  ldx ray
- lda @CenterDistance,x
+ lda R0CenterDistance,x
  ldx tray
- cmp @CenterDistance,x
- bcs @CheckItems
-@CheckEnemies
+ cmp R0CenterDistance,x
+ bcs R0CheckItems
+R0CheckEnemies
  lda cell
  cmp enemy+0
- bne @ENext0
+ bne R0ENext0
  ldy ehp+0
- beq @ENext0
+ beq R0ENext0
  ldx #0
- jmp @EFound
-@ENext0
+ jmp R0EFound
+R0ENext0
  cmp enemy+1
- bne @ENext1
+ bne R0ENext1
  ldy ehp+1
- beq @ENext1
+ beq R0ENext1
  ldx #1
- jmp @EFound
-@ENext1
+ jmp R0EFound
+R0ENext1
  cmp enemy+2
- bne @ENext2
+ bne R0ENext2
  ldy ehp+2
- beq @ENext2
+ beq R0ENext2
  ldx #2
- jmp @EFound
-@ENext2
+ jmp R0EFound
+R0ENext2
  ldx stagecount
  cpx #5
- bcc @CheckItems
+ bcc R0CheckItems
  cmp enemy+3
- bne @ENext3
+ bne R0ENext3
  ldy ehp+3
- beq @ENext3
+ beq R0ENext3
  ldx #3
- jmp @EFound
-@ENext3
+ jmp R0EFound
+R0ENext3
  cmp enemy+4
- bne @ENext4
+ bne R0ENext4
  ldy ehp+4
- beq @ENext4
+ beq R0ENext4
  ldx #4
- jmp @EFound
-@ENext4
+ jmp R0EFound
+R0ENext4
  cpx #7
- bcc @CheckItems
+ bcc R0CheckItems
  cmp enemy+5
- bne @ENext5
+ bne R0ENext5
  ldy ehp+5
- beq @ENext5
+ beq R0ENext5
  ldx #5
- jmp @EFound
-@ENext5
+ jmp R0EFound
+R0ENext5
  cmp enemy+6
- bne @ENext6
+ bne R0ENext6
  ldy ehp+6
- beq @ENext6
+ beq R0ENext6
  ldx #6
- jmp @EFound
-@ENext6
- jmp @CheckItems
-@EFound
+ jmp R0EFound
+R0ENext6
+ jmp R0CheckItems
+R0EFound
  stx target
  lda tmp
  sta tdist
  lda ray
  sta tray
-@CheckItems
+R0CheckItems
  lda tmp
  cmp mdist
- bcs @Again
+ bcs R0Again
  lda cell
  cmp mask
- bne @TryMed1
+ bne R0TryMed1
  lda medmask
  and #1
- bne @Again
+ bne R0Again
  ldx #0
- beq @FoundMed
-@TryMed1
+ beq R0FoundMed
+R0TryMed1
  cmp inv
- bne @TryMed2
+ bne R0TryMed2
  lda medmask
  and #2
- bne @Again
+ bne R0Again
  ldx #1
- bne @FoundMed
-@TryMed2
+ bne R0FoundMed
+R0TryMed2
  cmp height
- bne @Again
+ bne R0Again
  lda medmask
  and #4
- bne @Again
+ bne R0Again
  ldx #2
-@FoundMed
+R0FoundMed
  stx medtarget
  lda tmp
  sta mdist
  lda ray
  sta mray
-@Again
- jmp @Step
-@Wall
+R0Again
+ jmp R0Step
+R0Wall
  ; Adapted from Kezax/Dentifrice's RayCast output (MIT, 2018):
  ; one side bit per ray, two 4-bit heights per byte.
  ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
  stx paircount
  ldx hit
- lda @Height,x
+ lda R0Height,x
  sta height
  lda ray
  lsr
  tax
- bcs @HeightLo
+ bcs R0HeightLo
  lda RayHeights,x
  sta tmp
  lsr
@@ -327,8 +327,8 @@
  and #$0f
  ora hit
  sta RayHeights,x
- jmp @HeightDone
-@HeightLo
+ jmp R0HeightDone
+R0HeightLo
  lda RayHeights,x
  sta tmp
  and #$0f
@@ -337,87 +337,92 @@
  and #$f0
  ora height
  sta RayHeights,x
-@HeightDone
+R0HeightDone
  ldx ray
- lda @Mask,x
+ lda R0Mask,x
  sta mask
  eor #255
  sta inv
- lda @ColorOffset,x
+ lda R0ColorOffset,x
  tay
  lda paircount
- beq @ClearSide
+ beq R0ClearSide
  lda ColorsData,y
  ora mask
- jmp @StoreSide
-@ClearSide
+ jmp R0StoreSide
+R0ClearSide
  lda ColorsData,y
  and inv
-@StoreSide
+R0StoreSide
  sta ColorsData,y
  ; Temporal extension of the fork's XOR delta coding: update only PF
  ; bytes crossed by a ray's changed height, not all ten raster rows.
  lda height
  cmp row
- beq @Done
- bcc @Shrinking
+ beq R0Done
+ bcc R0Shrinking
  sec
  sbc row
  tay
- lda @Offset,x
+ lda R0Offset,x
  clc
  adc row
  tax
- jmp @DeltaLoop
-@Shrinking
+ jmp R0DeltaLoop
+R0Shrinking
  lda row
  sec
  sbc height
  tay
- lda @Offset,x
+ lda R0Offset,x
  clc
  adc height
  tax
-@DeltaLoop
+R0DeltaLoop
  lda r0,x
  eor mask
  sta r0,x
  inx
  dey
- bne @DeltaLoop
-@Done
+ bne R0DeltaLoop
+R0Done
  inc ray
  lda castMode
- beq @Return
+ beq R0Return
  cmp #1
- bne @Rotated
+ bne R0Rotated
  lda ray
  cmp #12
- bcc @Resample
+ bcc R0Resample
  cmp #20
- bcs @Resample
+ bcs R0Resample
  clc
  adc #1
  and #$fe
  sta ray
  jmp MainReturn
-@Rotated
+R0Rotated
  cmp #2
- bne @TurnRight
+ bne R0TurnRight
  lda ray
  cmp #8
- bcc @Return
- bcs @Resample
-@TurnRight
+ bcc R0Return
+ bcs R0Resample
+R0TurnRight
  lda ray
  cmp #24
- bcs @Return
-@Resample
+ bcs R0Return
+R0Resample
  clc
  adc #3
  and #$fc
  sta ray
-@Return
+R0Return
  jmp MainReturn
-@CenterDistance
+R0CenterDistance
  .byte 16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
+ if R32_CUSTOM_ASSETS
+ include "raydata0.inc"
+ else
+ include "ray32/defaults/raydata0.inc"
+ endif

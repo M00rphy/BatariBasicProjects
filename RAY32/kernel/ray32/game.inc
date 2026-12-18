@@ -123,6 +123,7 @@ GSetMedX
 GTrigger
  jmp game ; bB-generated game policy, called at a completed ray sweep.
 R32Move
+.R32Move
  lda angle
  and #31
  sta angle
@@ -227,6 +228,7 @@ GPickup
  sta cell
  rts
 R32CollectMed
+.R32CollectMed
  ldx level
  lda GMedLo,x
  sta ptr
@@ -249,6 +251,7 @@ GMedNext
  bpl GMedLoop
  rts
 R32Chase
+.R32Chase
  ldx target
  lda enemy,x
  sta hit
@@ -300,6 +303,7 @@ GCheckEnemyY
 GChaseReturn
  rts
 R32Yield
+.R32Yield
 GNewSweep
  lda status
  bne GResetRay
@@ -632,6 +636,3 @@ MRadarWest
  ora #$40
  sta stepx
  jmp MainReturn
- include "game.bas.generated.asm"
- include "radar.inc"
- include "gamedata.inc"

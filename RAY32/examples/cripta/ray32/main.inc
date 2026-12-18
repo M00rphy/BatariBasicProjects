@@ -1,0 +1,530 @@
+Reset
+ sei
+ cld
+ ldx #$ff
+ txs
+ lda #0
+ ldx #$7f
+MClear
+ sta $80,x
+ dex
+ bpl MClear
+ ldx #$2c
+MTiaClear
+ sta $00,x
+ dex
+ bpl MTiaClear
+ lda #1
+ sta status
+ lda #2
+ sta VBLANK
+Frame
+ lda #2
+ sta VBLANK
+ sta VSYNC
+ sta WSYNC
+ sta WSYNC
+ sta WSYNC
+ lda #0
+ sta VSYNC
+ ; 37 lines of vertical blank: allow enough time for sprite positioning.
+ lda #43
+ sta TIM64T
+ lda SWCHB
+ and #1
+ bne MNoReset
+ lda #0
+ sta level
+ sta sweeps
+ lda #1
+ sta status
+MNoReset
+ lda status
+ cmp #1
+ beq MUpdateV
+ cmp #0
+ bne MPosition
+ lda ray
+ cmp #RayCount
+ bcc MPosition
+MUpdateV
+ jsr GameCall
+MPosition
+ jsr SetupSprites
+ jsr WorkVBlank
+ jsr RadarCall
+ jsr SetupPointers
+MWaitV
+ lda INTIM
+ bmi MWaitVEnd
+ bne MWaitV
+MWaitVEnd
+ sta WSYNC
+ lda #0
+ sta VBLANK
+ ; Fork-derived reflected playfield: PF1-PF2-PF2-PF1 = 32 columns
+ ; (Guillaume Laudet/Kezax, MIT). Two TIA lines alternate full silhouette
+ ; and the source renderer's ColorsData AND silhouette mask. Dark sides
+ ; remain stippled; bright sides read continuously. PF2 midpoint stores
+ ; are aligned with the right half of the visible beam.
+ ldy #0
+ ldx RenderRows,y
+MLineA
+ sta WSYNC
+ lda Background,y
+ sta COLUBK
+ lda tx
+ sta COLUPF
+ lda r0,x
+ sta PF1
+ lda r1,x
+ sta PF2
+ lda (ptr),y
+ sta GRP0
+ nop
+ nop
+ nop
+ lda r2,x
+ sta PF2
+ lda r3,x
+ sta PF1
+ lda #0
+ cpy #39
+ bcc MNoSight
+ cpy #42
+ bcs MNoSight
+ lda #2
+MNoSight
+ sta ENAM1
+MLineB
+ sta WSYNC
+ lda ty
+ sta COLUPF
+ ; One of the side-masked lines ported from RayCastDraw:
+ ;  LDA ColorsData / AND TempPF0 / STA PF1
+ lda ColorsData
+ and r0,x
+ sta PF1
+ lda ColorsData+1
+ and r1,x
+ sta PF2
+ lda (ptr2),y
+ sta GRP1
+ nop
+ nop
+ lda ColorsData+2
+ and r2,x
+ sta PF2
+ lda ColorsData+3
+ and r3,x
+ sta PF1
+ iny
+ cpy #80
+ beq MWeapon
+ ldx RenderRows,y
+ jmp MLineA
+MWeapon
+ ; clear sprites while rendering the torch, two lines per row.
+ ; one transition line is included in the 192-line visible region.
+ sta WSYNC
+ lda #0
+ sta GRP0
+ sta GRP1
+ sta ENAM1
+ sta CTRLPF
+ sta PF0
+ sta PF1
+ sta PF2
+ lda #$ce
+ sta COLUP0
+ lda #<TorchColor
+ sta ptr
+ lda #>TorchColor
+ sta ptr+1
+ lda flash
+ beq MWeaponNormal
+ lda #<TorchColorFlash
+ sta ptr
+ lda #>TorchColorFlash
+ sta ptr+1
+MWeaponNormal
+ ldy #0
+MWeaponRow
+ ldx TorchRadarRow,y
+ stx ENAM0
+ sta WSYNC
+ lda #$02
+ sta COLUBK
+ lda #$0e
+ sta COLUPF
+ lda #0
+ sta PF0
+ lda dx,x
+ sta PF1
+ lda TorchL,y
+ sta PF2
+ lda (ptr),y
+ sta COLUPF
+ nop
+ nop
+ lda TorchR,y
+ sta PF0
+ lda #0
+ sta PF1
+ sta PF2
+ sta WSYNC
+ lda #$02
+ sta COLUBK
+ lda #$0e
+ sta COLUPF
+ lda #0
+ sta PF0
+ lda dx,x
+ sta PF1
+ lda TorchL,y
+ sta PF2
+ lda (ptr),y
+ sta COLUPF
+ nop
+ nop
+ lda TorchR,y
+ sta PF0
+ lda #0
+ sta PF1
+ sta PF2
+ iny
+ cpy #11
+ bcc MWeaponRow
+ ; 8 scanlines HUD. Left: HP bar, right: enemy progress.
+ ; compute before the first HUD line, replacing torch PF.
+MHUD
+ sta WSYNC
+ lda #0
+ sta COLUBK
+ lda #$ce
+ sta COLUPF
+ lda #$f0
+ sta PF0
+ lda mask
+ sta PF1
+ lda #0
+ sta PF2
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda #$1c
+ sta COLUPF
+ lda #$30
+ sta PF0
+ lda inv
+ sta PF1
+ lda #0
+ sta PF2
+ dec paircount
+ bne MHUD
+ ; one separator line
+ sta WSYNC
+ lda #0
+ sta PF0
+ sta PF1
+ sta PF2
+ ; 30 overscan lines
+ lda #2
+ sta VBLANK
+ lda #37
+ sta TIM64T
+ jsr WorkOverscan
+ lda flash
+ beq MQuiet
+ dec flash
+ bne MWaitO
+MQuiet
+ lda #0
+ sta AUDV0
+MWaitO
+ lda INTIM
+ bmi MWaitOEnd
+ bne MWaitO
+MWaitOEnd
+ sta WSYNC
+ jmp Frame
+
+; Complete whole DDA rays only if enough time remains. Each call returns
+; with bank 3 restored, all visible-raster changes restricted to blanking.
+WorkVBlank
+ lda #15
+ sta band
+WVLoop
+ lda INTIM
+ bmi WDone
+ cmp #20
+ bcc WDone
+ lda status
+ bne WDone
+ lda ray
+ cmp #RayCount
+ bcs WDone
+ lda angle
+ and #16
+ bne WVSecond
+ jsr Ray0Call
+ jmp WVLoop
+WVSecond
+ jsr Ray1Call
+ jmp WVLoop
+WorkOverscan
+ lda #10
+ sta band
+WOLoop
+ lda INTIM
+ bmi WDone
+ cmp #19
+ bcc WDone
+ jmp WorkOne
+WDone
+ rts
+WorkOne
+ lda status
+ cmp #1
+ beq WGame
+ cmp #0
+ bne WOneDone
+ lda ray
+ cmp #RayCount
+ bcs WGame
+ lda angle
+ and #16
+ bne WRay1
+ jsr Ray0Call
+ jmp WOLoop
+WRay1
+ jsr Ray1Call
+ jmp WOLoop
+WGame
+ lda SWCHA
+ and #$c0
+ cmp #$c0
+ bne WGameTurn
+ lda INTIM
+ cmp #21
+ bcc WOneDone
+ jmp GameCall ; tail call: leaves 6 more stack bytes for compiled bB
+WGameTurn
+ lda INTIM
+ cmp #29
+ bcc WOneDone
+ jmp GameCall ; MainReturn returns directly to the frame supervisor
+WOneDone
+ rts
+
+SetupSprites
+ lda status
+ cmp #2
+ bcc MLiveSprites
+ jmp MEndSprites
+MLiveSprites
+ lda #$20
+ sta NUSIZ0
+ lda s0size
+ cmp #2
+ bne MEnemyNormal
+ lda #$25
+ sta NUSIZ0
+MEnemyNormal
+ ldx s0kind
+ lda SpriteColor,x
+ sta COLUP0
+ lda #$0e
+ sta COLUP1
+ lda #$20
+ ldx s1size
+ cpx #2
+ bne MMedNormal
+ lda #$25
+MMedNormal
+ sta NUSIZ1
+MSPositions
+ lda s0x
+ ldx #0
+ jsr Position
+ lda s1x
+ ldx #1
+ jsr Position
+ lda #24
+ ldx #2
+ jsr Position
+ lda status
+ cmp #2
+ bcs MEndSight
+ lda #79
+ bne MPositionSight
+MEndSight
+ lda #159
+MPositionSight
+ ldx #3
+ jsr Position
+ sta WSYNC
+ sta HMOVE
+ lda #0
+ sta GRP0
+ sta GRP1
+ sta ENAM0
+ sta ENAM1
+ sta PF0
+ lda #1
+ sta CTRLPF
+ ldx level
+ lda WallColor,x
+ ldx status
+ cpx #2
+ bne MCheckWin
+ lda #$44
+MCheckWin
+ cpx #3
+ bne MWallSet
+ lda #$ce
+MWallSet
+ sta COLUPF
+ rts
+MEndSprites
+ ; End glyphs use both quad-width players, not an extra cartridge.
+ lda #0
+ ldx #59
+MEndClear
+ sta r0,x
+ dex
+ bpl MEndClear
+ lda #$27
+ sta NUSIZ0
+ lda #7
+ sta NUSIZ1
+ lda #$4a
+ ldx status
+ cpx #3
+ bne MEndColor
+ lda #$ce
+MEndColor
+ sta COLUP0
+ sta COLUP1
+ lda #48
+ sta s0x
+ lda #80
+ sta s1x
+ jmp MSPositions
+SetupPointers
+ lda status
+ cmp #2
+ bcc MSPLive
+ lda #100
+ sta ptr
+ sta ptr2
+ lda #>SpriteSkullFar
+ ldx #>SpriteSkullNear
+ ldy status
+ cpy #3
+ bne MSPEndGlyph
+ lda #>SpriteVelFar
+ ldx #>SpriteVelNear
+MSPEndGlyph
+ sta ptr+1
+ stx ptr2+1
+ jmp MSPHud
+MSPLive
+ lda #0
+ sta ptr
+ sta ptr2
+ lda #>SpriteVelFar
+ sta ptr+1
+ lda #>SpriteMedFar
+ sta ptr2+1
+ lda s0size
+ beq MSPMed
+ lda #44
+ ldx s0size
+ cpx #2
+ bne MSPEnemyPtr
+ lda #48
+MSPEnemyPtr
+ sta ptr
+ lda s0kind
+ asl
+ clc
+ adc s0size
+ tax
+ lda SpriteHi-1,x
+ sta ptr+1
+MSPMed
+ lda s1size
+ beq MSPHud
+ lda #80
+ sec
+ sbc s1top
+ sta ptr2
+ lda s1size
+ cmp #2
+ bne MSPHud
+ lda #>SpriteMedNear
+ sta ptr2+1
+MSPHud
+ ldx level
+ lda WallDark,x
+ sta tx
+ lda WallColor,x
+ sta ty
+ ldx health
+ lda HPbits,x
+ sta mask
+ lda stagecount
+ sec
+ sbc kills
+ tax
+ lda KillBits,x
+ sta inv
+ lda #8
+ sta paircount
+ rts
+Position
+ sta WSYNC
+ sec
+MPosLoop
+ sbc #15
+ bcs MPosLoop
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta HMP0,x
+ sta RESP0,x
+ rts
+RenderRows
+ .byte 9,9,9,9,8,8,8,8,7,7,7,7,6,6,6,6,5,5,5,5,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9
+Background
+ .byte 144,144,144,144,144,144,144,144,146,146,146,146,146,146,146,146,146,146,146,146,144,144,144,144,144,144,144,144,128,128,128,128,128,128,128,128,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,8,8,8,8
+WallColor .byte $9c,$4c,$6c
+WallDark .byte $96,$46,$66
+SpriteColor .byte $2e,$0e,$1e
+SpriteHi
+ .byte >SpriteVelFar,>SpriteVelNear,>SpriteSkullFar,>SpriteSkullNear,>SpriteKingFar,>SpriteKingNear
+TorchL .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
+TorchR .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
+TorchColor .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
+TorchColorFlash .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
+KillBits .byte 0,1,3,7,15,31,63,127
+HPbits
+ .byte 0,128,128,128,128,128,128,128,128,128,128,128,128,192,192,192
+ .byte 192,192,192,192,192,192,192,192,192,192,224,224,224,224,224,224
+ .byte 224,224,224,224,224,224,240,240,240,240,240,240,240,240,240,240
+ .byte 240,240,240,248,248,248,248,248,248,248,248,248,248,248,248,252
+ .byte 252,252,252,252,252,252,252,252,252,252,252,252,254,254,254,254
+ .byte 254,254,254,254,254,254,254,254,255,255,255,255,255,255,255,255
+ .byte 255,255,255,255,255
+TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
+ if R32_CUSTOM_ASSETS
+ include "sprites.inc"
+ else
+ include "ray32/defaults/sprites.inc"
+ endif

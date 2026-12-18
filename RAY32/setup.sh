@@ -41,7 +41,7 @@ done
 mkdir -p "$CACHE"
 valid_install() {
   local f
-  for f in preprocess.wasm 2600basic.wasm dasm.wasm includes; do
+  for f in preprocess.wasm 2600basic.wasm postprocess.wasm dasm.wasm includes; do
     [[ -e "$TC/$f" ]] || return 1
   done
   [[ -f "$TC/.release-sha256" ]] && [[ "$(cat "$TC/.release-sha256")" == "$ARCHIVE_SHA" ]]
@@ -55,7 +55,7 @@ if ! valid_install; then
   printf '%s  %s\n' "$ARCHIVE_SHA" "$tmp/bb.tar.gz" | sha256sum -c -
   mkdir -p "$tmp/bb"
   tar -xzf "$tmp/bb.tar.gz" -C "$tmp/bb" --strip-components=1
-  for f in preprocess.wasm 2600basic.wasm dasm.wasm; do
+  for f in preprocess.wasm 2600basic.wasm postprocess.wasm dasm.wasm; do
     [[ -f "$tmp/bb/$f" ]] || { echo "Release missing $f" >&2; exit 1; }
   done
   [[ -d "$tmp/bb/includes" ]] || { echo "Release missing includes" >&2; exit 1; }

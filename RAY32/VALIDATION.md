@@ -47,4 +47,21 @@ JAVATARI_DIR=/path/to/javatari/modules node tests/playtest.cjs
 JAVATARI_DIR=/path/to/javatari/modules node tests/bench.cjs
 ```
 
-Hardware and Stella validation are pending. This is a reference profile, not yet a universal replacement for all bB kernels.
+Hardware and Stella validation are pending. RAY32 is a dedicated opt-in kernel, not a universal replacement for all bB kernels.
+
+## Native include / Atari Dev Studio integration
+
+RAY32's reference BASIC file now starts with `includesfile ray32.inc`. The manifest supplies the native header, generated `bB.asm` and native footer using bB's **unmodified standard postprocessor**. No custom assembly rewrite is applied. The game calls kernel services using normal BASIC `gosub` and yields using `goto R32Yield`.
+
+The standard command pipeline (preprocess, 2600basic, postprocess, DASM with the normal options, and bbfilter) produced exactly the checked-in reference ROM and its SHA-256 listed above. The four compiler executables and bbfilter used for this test were verified byte-identical by Git blob SHA to the binaries bundled in the Atari Dev Studio upstream repository:
+- preprocess: e19e4af69e403ac3e7a4d1a07fe86b3ac29443c4
+- 2600basic: 640e220c9129a07783d62f42d59ed1d357ca9879
+- postprocess: da62ca145e34842955263304acb978738d57b80c
+- DASM: 71513dc53cc0fdfd512cc34e8ed217c4a2fdaa6f
+- bbfilter: 4493140691e11c51a6177ce8f3f7651724025572
+
+Native include build: 0 unresolved references, 16,384 bytes. It matches the previous, fully tested binary byte-for-byte. Atari Dev Studio resolves the compilation working directory to the active BASIC file's directory, which is where the manifest and modules reside.
+
+A separate scratch project containing only the manifest, SDK directory, and starter BASIC code compiled through the standard pipeline with 0 unresolved references. The standalone starter ran in Javatari with forward movement and turning verified, and all 165 steady frames had 262 scanlines. It needed no reference-game maps or sprites.
+
+Actual GUI F5 execution on a developer workstation and physical Atari hardware remain to be tested.

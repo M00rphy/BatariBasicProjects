@@ -523,4 +523,8 @@ HPbits
  .byte 254,254,254,254,254,254,254,254,255,255,255,255,255,255,255,255
  .byte 255,255,255,255,255
 TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
+ if R32_CUSTOM_ASSETS
  include "sprites.inc"
+ else
+ include "ray32/defaults/sprites.inc"
+ endif

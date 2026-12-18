@@ -27,25 +27,34 @@ if [[ -n "$TC" && -f "$TC/2600basic.wasm" ]]; then
   fi
   PRE=("${RUN[@]}" "$TC/preprocess.wasm")
   BB=("${RUN[@]}" "$TC/2600basic.wasm" -i "$TC")
+  POST=("${RUN[@]}" "$TC/postprocess.wasm" -i "$TC")
   ASSEMBLER=("${RUN[@]}" "$TC/dasm.wasm")
 else
   if [[ -n "$TC" ]]; then
     PRE=("$TC/preprocess")
     BB=("$TC/2600basic" -i "$TC")
+    POST=("$TC/postprocess" -i "$TC")
   else
     PRE=(preprocess)
     BB=(2600basic)
+    POST=(postprocess)
   fi
   ASSEMBLER=(dasm)
 fi
 if [[ -n "${DASM:-}" ]]; then ASSEMBLER=("$DASM"); fi
-# Never edit bB/includes or a different project's generated files.
-cp "$ROOT"/kernel/*.inc "$ROOT/kernel/ray32.asm" "$OUT/"
-cp "$PROJECT"/{raydata0,raydata1,radar,gamedata,sprites}.inc "$OUT/"
+# The same standard preprocessing, compilation and postprocessing used by
+# Atari Dev Studio. A staging directory simply keeps generated files out of source.
+cp "$PROJECT/game.bas" "$PROJECT/ray32.inc" "$OUT/"
+cp -a "$PROJECT/ray32" "$OUT/"
+for asset in raydata0.inc raydata1.inc radar.inc gamedata.inc sprites.inc; do
+  if [[ -f "$PROJECT/$asset" ]]; then cp "$PROJECT/$asset" "$OUT/"; fi
+done
 cd "$OUT"
-"${PRE[@]}" < "$PROJECT/game.bas" | "${BB[@]}" > game.bas.generated.asm
-# The stock compiler's ROM space report is not used by our custom linker.
-sed -i.bak 's/^ECHOFIRST = 1/ECHOFIRST SET 1/' game.bas.generated.asm
-rm -f game.bas.generated.asm.bak
-"${ASSEMBLER[@]}" ray32.asm -I"$OUT" -f3 -v1 -lcripta.lst -scripta.sym -oCRIPTA_2600_16K.bin
-test "$(wc -c < CRIPTA_2600_16K.bin)" -eq 16384
+"${PRE[@]}" < game.bas | "${BB[@]}" > bB.asm
+"${POST[@]}" > game.bas.asm
+INCLUDES=(-I"$OUT")
+if [[ -n "$TC" ]]; then INCLUDES+=(-I"$TC/includes"); fi
+"${ASSEMBLER[@]}" game.bas.asm "${INCLUDES[@]}" -f3 -v1 -R -lgame.bas.lst -p20 -sgame.bas.sym -ogame.bas.bin
+test "$(wc -c < game.bas.bin)" -eq 16384
+# Retain the convenient reference filename used by existing tests and launcher.
+cp game.bas.bin CRIPTA_2600_16K.bin

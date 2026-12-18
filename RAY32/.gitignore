@@ -2,3 +2,13 @@ build/
 *.ppm
 
 .toolchain/
+bin/
+bB.asm
+includes.bB
+2600basic_variable_redefs.h
+*.bas.asm
+*.bas.bin
+*.bas.lst
+*.bas.sym
+*.bas.cc.elf
+.starter-test.*/

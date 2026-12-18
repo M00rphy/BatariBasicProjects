@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
 global.jt={};global.window=global;global.Javatari={AUDIO_MONITOR_BUFFER_BASE:5,AUDIO_MONITOR_BUFFER_SIZE:512,AUDIO_SIGNAL_BUFFER_RATIO:2,AUDIO_SIGNAL_ADD_FRAMES:2};
 for(const f of ['Util','ConsoleControls','M6502','Pia','Ram','TiaPalettes','TiaAudioChannel','AudioSignal','TiaAudio','VideoSignal','VideoStandard','Tia','Bus','Cartridge'])vm.runInThisContext(fs.readFileSync(path.join(process.env.JAVATARI_DIR || path.resolve(__dirname,'../../../toolchain/jat'),f+'.js'),'utf8'),{filename:f});
-const bytes=fs.readFileSync(path.join(__dirname,'../examples/cripta/build/CRIPTA_2600_16K.bin'));assert.equal(bytes.length,16384);
+const bytes=fs.readFileSync(process.env.RAY32_ROM || path.join(__dirname,'../examples/cripta/build/CRIPTA_2600_16K.bin'));assert.equal(bytes.length,16384);
 // F6 conventional 16K, read/write hotspots $1FF6-$1FF9, no cartridge RAM.
 let bank=3,swaps=0,bankCounts=[0,0,0,0];const cart=Object.create(jt.Cartridge.base);cart.powerOn=()=>{bank=3};cart.read=a=>{const n=a&4095;if(n>=0xff6&&n<=0xff9){bank=n-0xff6;swaps++;bankCounts[bank]++}return bytes[bank*4096+n]};cart.write=(a,v)=>{const n=a&4095;if(n>=0xff6&&n<=0xff9){bank=n-0xff6;swaps++;bankCounts[bank]++}};
 const cpu=new jt.M6502(),pia=new jt.Pia(),ram=new jt.Ram();

@@ -1,3 +1,5 @@
+ includesfile ray32.inc
+ const R32_CUSTOM_ASSETS = 1
  rem CRIPTA / RAY32 — gameplay callback. Called after each ray sweep.
  rem This source is compiled by the actual batari Basic frontend.
  dim playerhp = health
@@ -50,16 +52,12 @@ movement
  mode = 3
 headingdone
  viewangle = viewangle & 31
- asm
- jsr R32Move
-end
+ gosub R32Move
  rem Native collision has now moved the player, if the path was clear.
  rem Medkit healing: engine detects the pickup; BASIC defines its effect.
  if playerhp = 100 then goto chase
  oldkits = usedkits
- asm
- jsr R32CollectMed
-end
+ gosub R32CollectMed
  if usedkits = oldkits then goto chase
  playerhp = playerhp + 35
  if playerhp > 100 then playerhp = 100
@@ -78,9 +76,7 @@ defeat
  goto gameover
 pursuit
  if gametick & 7 then goto finish
- asm
- jsr R32Chase
-end
+ gosub R32Chase
  goto finish
 victory
  gamephase = 3
@@ -90,6 +86,4 @@ gameover
  AUDV0 = 0
 finish
  rem Yield to the native renderer and begin the next ray sweep.
- asm
- jmp R32Yield
-end
+ goto R32Yield
