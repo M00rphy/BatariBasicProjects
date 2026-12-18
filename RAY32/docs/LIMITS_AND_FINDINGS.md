@@ -33,3 +33,10 @@
 ## Measured
 - 262 NTSC lines per frame in all 541 frames of the bB prototype and in the 3D engine; 28 sweeps/120 frames.
 - bB prototype free bytes per bank 1-8 after build: 3128, 3783, 3593, 3586, 3715, 3728, 3903, 3672.
+
+## Verification log (emulator, `prototype/cripta_3d`, with `r32 music3d` and `SLOTS = 6`)
+- Medkit: standing on the kit at 50 health gives 85 (+35); the kit is marked used in `medmask`; a second visit heals nothing.
+- Levels 1-3 load with 5, 6 and 3 enemies; end screens show "RIP" and "WIN"; every frame is 262 lines.
+- Known cosmetic limit: the two letters of an end-screen word are drawn on alternating scanlines (player 0 on even lines,
+  player 1 on odd lines), so the second letter sits one scanline lower. It is inherent to the kernel's line alternation; not fixed.
+- Still not verified: real hardware, PAL, the 96x2 title (about 503 lines per frame) in Stella, audio of the `--full` template.
