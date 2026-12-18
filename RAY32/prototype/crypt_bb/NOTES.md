@@ -37,3 +37,8 @@ Run: `JAVATARI_DIR=<javatari modules> SYM=bin/game.bas.sym RAY32_ROM=bin/game.ba
 - Maps/sprites defined in `game.bas` must be readable from the RAY32 banks (see the Superchip RAM idea in the project notes).
 
 9. Collision: the TIA flag lags one frame, so reverting on `collision(player0,playfield)` leaves the sprite stuck. Predict instead with `pfread` on the four sprite corners, one axis at a time (see `Blocked`).
+
+## Limit found: `playercolors` disables missile0
+With `set kernel_options playercolors` the kernel uses missile0x/missile0y as scratch, so the shot froze
+(`shot_on=1`, x/y overwritten every frame). Fixed by dropping `playercolors` (hero is single-colour via COLUP0);
+`player1colors` (enemy colour lines) is fine. Same fix applied in crypt_ray.

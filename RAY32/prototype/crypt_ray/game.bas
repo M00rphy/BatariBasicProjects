@@ -7,7 +7,7 @@
  rem  Bank map: 1 main loop | 2 title | 3-4 levels | 5 sprites
  rem            6 music+sfx | 7 enemies | 8 end screens
  rem ================================================================
- set kernel_options player1colors playercolors pfcolors
+ set kernel_options player1colors pfcolors
  set romsize 64k
  set tv ntsc
  set smartbranching on
@@ -484,16 +484,7 @@ F0
  %01111110
  %00111100
 end
- player0color:
- $44
- $86
- $86
- $86
- $0E
- $1C
- $0E
- $0E
-end
+ COLUP0 = $0E
  goto FoeFrame
 F1
  player0:
@@ -506,16 +497,7 @@ F1
  %01111110
  %00111100
 end
- player0color:
- $44
- $86
- $86
- $86
- $0E
- $1C
- $0E
- $0E
-end
+ COLUP0 = $0E
  goto FoeFrame
 F2
  player0:
@@ -528,16 +510,7 @@ F2
  %01111110
  %00111100
 end
- player0color:
- $44
- $86
- $86
- $86
- $0E
- $1C
- $0E
- $0E
-end
+ COLUP0 = $0E
  goto FoeFrame
 F3
  player0:
@@ -550,16 +523,7 @@ F3
  %01111110
  %00111100
 end
- player0color:
- $44
- $86
- $86
- $86
- $0E
- $1C
- $0E
- $0E
-end
+ COLUP0 = $0E
  goto FoeFrame
 F_Blank
  player0:
