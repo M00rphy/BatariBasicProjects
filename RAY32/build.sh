@@ -45,7 +45,8 @@ if [[ -n "${DASM:-}" ]]; then ASSEMBLER=("$DASM"); fi
 # The same standard preprocessing, compilation and postprocessing used by
 # Atari Dev Studio. A staging directory simply keeps generated files out of source.
 cp "$PROJECT/game.bas" "$PROJECT/ray32.inc" "$OUT/"
-cp -a "$PROJECT/ray32" "$OUT/"
+if [[ -f "$PROJECT/ray32.asm" ]]; then cp "$PROJECT/ray32.asm" "$OUT/"; fi
+if [[ -d "$PROJECT/ray32" ]]; then cp -a "$PROJECT/ray32" "$OUT/"; fi
 for asset in raydata0.inc raydata1.inc radar.inc gamedata.inc sprites.inc; do
   if [[ -f "$PROJECT/$asset" ]]; then cp "$PROJECT/$asset" "$OUT/"; fi
 done

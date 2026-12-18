@@ -21,9 +21,26 @@ The first line selects the kernel:
 
 Nothing to install into the compiler. No custom compiler executable, custom VS Code task or script is required. The example carries the SDK files beside its source so it builds directly from a Git checkout.
 
+## Quick start (3 steps)
+
+1. Copy the two files `ray32.inc` and `ray32.asm` (from the SDK zip or [dist/single/](dist/single/)) into the folder of your `.bas` file. `ray32.asm` is the entire kernel in one file; `ray32.inc` is a one-line list that batari Basic requires and cannot be merged into it.
+2. Make the **first line** of your source `includesfile ray32.inc` (or just open `ray32_starter.bas`).
+3. Press F5 in Atari Dev Studio, or run `2600basic.sh yourgame.bas` from that folder.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `Fatal assembly error: Source is not resolvable`, symbols such as `viewangle` unknown, no line saying `User-defined ray32.inc found` | `ray32.inc` and `ray32.asm` are not in the same folder as the `.bas` you compile. Copy them next to it. |
+| `*** RAY32 ERROR: your BASIC code is too big` | The game logic exceeds the free bytes in bank 2. Simplify it. A successful build prints `RAY32: BASIC code has N bytes free.` |
+| `Value in 'adc #256' must be <$100` | A BASIC value above 255 (bB variables are 8-bit). |
+| Game freezes or restarts | The callback does not end with `goto R32Yield` (never `gosub`). |
+| `drawscreen`, `playfield`, `score`, `set kernel` ... fail or are ignored | Stock-kernel features do not exist in RAY32. See the API below. |
+| `2600basic.sh: ... Bad substitution` | Harmless message from the PXE step of the Atari Dev Studio script; the ROM is fine. |
+
 ## Use RAY32 in your own project
 
-Copy the contents of [kernel/](kernel/) to the directory containing your BASIC source (or extract [RAY32_SDK.zip](dist/RAY32_SDK.zip) there). You need the manifest `ray32.inc` plus the `ray32/` module directory. The bundle contains its own sample maps and sprites, so no CRIPTA assets are required.
+Extract [RAY32_SDK.zip](dist/RAY32_SDK.zip) into the directory containing your BASIC source. You need only `ray32.inc` and `ray32.asm`. (Kernel developers: the modular sources live in [kernel/](kernel/); regenerate the single file with `python3 tools/bundle.py`.) The bundle contains its own sample maps and sprites, so no CRIPTA assets are required.
 
 Open `ray32_starter.bas` in Atari Dev Studio and press F5, or create a new BASIC source starting with:
 
@@ -70,7 +87,7 @@ The v0.1 asset format supports exactly three stages, enclosed maps up to 12×12,
 | `gosub R32Chase` | Moves nearest visible living enemy one grid step. BASIC validates target and sets the cadence. |
 | `goto R32Yield` | Resets the ray index and returns control to the frame supervisor. **Do not use gosub for this call.** |
 
-See `ray32/layout.inc` for the engine's RAM ABI. Alias game variables with `dim name = symbol`; do not assume the stock a–z/score/playfield allocation. Do not declare `set romsize` or stock kernel options: the F6 layout is supplied by RAY32. Stock `drawscreen`, playfield functions and score/sprite API are not interchangeable with RAY32. Avoid nested calls that exceed the reserved eight-byte stack.
+See `RAY32_variables.txt` (in the SDK zip) for the engine's RAM ABI. Alias game variables with `dim name = symbol`; do not assume the stock a–z/score/playfield allocation. Do not declare `set romsize` or stock kernel options: the F6 layout is supplied by RAY32. Stock `drawscreen`, playfield functions and score/sprite API are not interchangeable with RAY32. Avoid nested calls that exceed the reserved eight-byte stack.
 
 Ordinary bB projects can compile unchanged in the same installation. Only programs with the explicit **includesfile** directive select RAY32. Combining stock and RAY32 visible kernels in a single ROM is not part of v0.1.
 
@@ -91,14 +108,15 @@ If using an existing bB toolchain, use its stock `2600basic.sh game.bas` (Linux/
 
 ```
 RAY32/
-  kernel/                  canonical reusable SDK (manifest + ray32/)
+  kernel/                  modular kernel sources (developers only)
+  dist/single/             the SDK: 2 kernel files + starter, open the folder and press F5
   examples/cripta/         native bB source, original maps and sprites, SDK copy
   dist/                    standalone SDK zip and tested reference ROM
   tests/                   timing and input validation
   tools/                   map generation and optional Node WASI runner
 ```
 
-The example vendors the SDK so that a clone is immediately compilable on all platforms, without symbolic links or install steps. When changing the SDK, keep its copy in the reference example identical.
+The example carries the same two kernel files (`ray32.inc`, `ray32.asm`) beside its source, with no subfolders or relative paths, so a clone compiles anywhere. After changing `kernel/`, run `python3 tools/bundle.py`: it regenerates `ray32.asm` for `dist/single/` and the example.
 
 ## CRIPTA controls
 

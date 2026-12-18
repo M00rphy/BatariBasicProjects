@@ -13,7 +13,13 @@ R32Bank2End
 scoretable = $ffc0-(R32Bank2End-R32BasicEnd)
  echo "Bank 2 bytes used: ", [*- $f000]d
  if * > $ffc0
+  echo ""
+  echo "*** RAY32 ERROR: your BASIC code is too big. Remove about", [* - $ffc0]d, "bytes"
+  echo "*** (fewer lines/ifs, shorter expressions) and compile again."
+  echo ""
   ERR
+ else
+  echo "RAY32: BASIC code has", [$ffc0 - *]d, "bytes free."
  endif
  ORG $2fc0
  RORG $ffc0
