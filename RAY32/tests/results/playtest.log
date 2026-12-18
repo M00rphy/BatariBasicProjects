@@ -1,0 +1,120 @@
+progress 0 0 0 100 24 24 0 [ 'UP' ] undefined 18
+EVENT 14 0 1 100 0 [
+  2, 0, 2, 2,
+  2, 0, 0
+]
+EVENT 22 0 2 100 0 [
+  0, 0, 2, 2,
+  2, 0, 0
+]
+EVENT 47 0 3 100 0 [
+  0, 0, 2, 2,
+  0, 0, 0
+]
+EVENT 94 0 4 100 0 [
+  0, 0, 0, 2,
+  0, 0, 0
+]
+progress 100 0 4 100 31 72 3 [ 'LEFT' ] undefined 66
+EVENT 142 1 0 100 0 [
+  2, 2, 2, 3,
+  3, 3, 3
+]
+EVENT 161 1 1 98 0 [
+  0, 2, 2, 3,
+  3, 3, 3
+]
+progress 200 1 1 98 100 53 1 [ 'UP' ] undefined 55
+EVENT 223 1 2 98 0 [
+  0, 2, 2, 0,
+  3, 3, 3
+]
+EVENT 244 1 3 98 0 [
+  0, 2, 0, 0,
+  3, 3, 3
+]
+progress 300 1 3 98 134 103 12 [ 'BUTTON' ] { a: 12, id: 6, d: 20, i: 14 } undefined
+EVENT 322 1 4 98 0 [
+  0, 2, 0, 0,
+  3, 3, 0
+]
+EVENT 359 1 5 98 0 [
+  0, 2, 0, 0,
+  3, 0, 0
+]
+EVENT 393 1 5 100 1 [
+  0, 2, 0, 0,
+  3, 0, 0
+]
+progress 400 1 5 100 65 104 16 [ 'UP' ] undefined 99
+EVENT 429 1 6 100 1 [
+  0, 0, 0, 0,
+  3, 0, 0
+]
+EVENT 442 2 0 100 0 [
+  2, 2, 20, 0,
+  0, 0,  0
+]
+EVENT 463 2 1 100 0 [
+  0, 2, 20, 0,
+  0, 0,  0
+]
+progress 500 2 1 100 119 46 8 [ 'BUTTON' ] { a: 8, id: 2, d: 13, i: 16 } undefined
+EVENT 563 2 2 44 0 [
+  0, 2, 0, 0,
+  0, 0, 0
+]
+progress 600 2 2 44 164 49 6 [ 'RIGHT' ] undefined 74
+EVENT 613 2 2 79 2 [
+  0, 2, 0, 0,
+  0, 0, 0
+]
+EVENT 659 2 2 100 3 [
+  0, 2, 0, 0,
+  0, 0, 0
+]
+END {
+  frame: 4726,
+  bank: 3,
+  swaps: 40015,
+  bankCounts: [ 11341, 3266, 5400, 20008 ],
+  px: 29,
+  py: 94,
+  angle: 9,
+  level: 2,
+  health: 100,
+  kills: 3,
+  tick: 231,
+  cooldown: 3,
+  cells: [
+     24, 145,  55,
+    255, 255, 255,
+    255
+  ],
+  hp: [
+    0, 0, 0, 0,
+    0, 0, 0
+  ],
+  medmask: 3,
+  ray: 0,
+  sweeps: 160,
+  target: 255,
+  dist: 255,
+  tray: 0,
+  medtarget: 255,
+  mdist: 255,
+  mray: 0,
+  kind: 0,
+  s0x: 48,
+  castMode: 1,
+  s0size: 0,
+  s1x: 80,
+  s1top: 46,
+  s1size: 0,
+  status: 3,
+  pc: 61477,
+  sp: 255,
+  lines: 262
+}
+RESULT {"frames":4727,"stepCount":672,"hist":{"262":4724},"events":[{"i":14,"level":0,"kills":1,"health":100,"medmask":0},{"i":22,"level":0,"kills":2,"health":100,"medmask":0},{"i":47,"level":0,"kills":3,"health":100,"medmask":0},{"i":94,"level":0,"kills":4,"health":100,"medmask":0},{"i":142,"level":1,"kills":0,"health":100,"medmask":0},{"i":161,"level":1,"kills":1,"health":98,"medmask":0},{"i":223,"level":1,"kills":2,"health":98,"medmask":0},{"i":244,"level":1,"kills":3,"health":98,"medmask":0},{"i":322,"level":1,"kills":4,"health":98,"medmask":0},{"i":359,"level":1,"kills":5,"health":98,"medmask":0},{"i":393,"level":1,"kills":5,"health":100,"medmask":1},{"i":429,"level":1,"kills":6,"health":100,"medmask":1},{"i":442,"level":2,"kills":0,"health":100,"medmask":0},{"i":463,"level":2,"kills":1,"health":100,"medmask":0},{"i":563,"level":2,"kills":2,"health":44,"medmask":0},{"i":613,"level":2,"kills":2,"health":79,"medmask":2},{"i":659,"level":2,"kills":2,"health":100,"medmask":3}],"state":{"frame":4727,"bank":3,"swaps":40017,"bankCounts":[11341,3266,5401,20009],"px":29,"py":94,"angle":9,"level":2,"health":100,"kills":3,"tick":231,"cooldown":3,"cells":[24,145,55,255,255,255,255],"hp":[0,0,0,0,0,0,0],"medmask":3,"ray":0,"sweeps":160,"target":255,"dist":255,"tray":0,"medtarget":255,"mdist":255,"mray":0,"kind":0,"s0x":48,"castMode":1,"s0size":0,"s1x":80,"s1top":46,"s1size":0,"status":3,"pc":61477,"sp":255,"lines":262}}
+PASS: three levels, boss, victory, steady NTSC timing.

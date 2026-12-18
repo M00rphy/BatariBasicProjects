@@ -1,0 +1,423 @@
+@Entry
+ ; Two 256-entry pages per table: 8 headings × 32 rays.
+ ; Direct addressing replaces repeated indirect-pointer construction.
+ lda angle
+ and #7
+ asl
+ asl
+ asl
+ asl
+ asl
+ ora ray
+ tay
+ lda angle
+ and #8
+ bne @HighDir
+ lda @X,y
+ sta hit
+ lda @Y,y
+ sta tmp
+ jmp @DirsReady
+@HighDir
+ lda @X+256,y
+ sta hit
+ lda @Y+256,y
+ sta tmp
+@DirsReady
+ lda hit
+ and #$f0
+ sta mask
+ lda px
+ and #15
+ ora mask
+ tax
+ lda @DeltaByCode,x
+ sta dx
+ lda hit
+ and #1
+ bne @Xneg
+ lda #1
+ sta stepx
+ lda @Pos,x
+ jmp @Xdone
+@Xneg
+ lda #$ff
+ sta stepx
+ lda @Neg,x
+@Xdone
+ sta tx
+ lda tmp
+ and #$f0
+ sta mask
+ lda py
+ and #15
+ ora mask
+ tax
+ lda @DeltaByCode,x
+ sta dy
+ lda tmp
+ and #1
+ bne @Yneg
+ lda #16
+ sta stepy
+ lda @Pos,x
+ jmp @Ydone
+@Yneg
+ lda #$f0
+ sta stepy
+ lda @Neg,x
+@Ydone
+ sta ty
+ lda px
+ lsr
+ lsr
+ lsr
+ lsr
+ sta cell
+ lda py
+ and #$f0
+ ora cell
+ sta cell
+ ldx level
+ lda @MapHi,x
+ sta ptr+1
+ lda #0
+ sta ptr
+ ; All geometry rays remain independent; sample entities at 4-column
+ ; intervals, with additional rays around the aim point.
+ lda ray
+ and #3
+ beq @SampleYes
+ cmp #2
+ bne @SampleNo
+ lda ray
+ cmp #12
+ bcc @SampleNo
+ cmp #20
+ bcs @SampleNo
+@SampleYes
+ lda #1
+ sta paircount
+ lda @MedLo,x
+ sta ptr2
+ lda @MedHi,x
+ sta ptr2+1
+ ldy #0
+ lda (ptr2),y
+ sta mask
+ iny
+ lda (ptr2),y
+ sta inv
+ iny
+ lda (ptr2),y
+ sta height
+ jmp @SampleReady
+@SampleNo
+ lda #0
+ sta paircount
+@SampleReady
+ ; DDA: compare quantized perpendicular crossing times, step exactly one grid boundary
+ lda #0
+ sta hit
+@Step
+ lda INTIM
+ bmi @AbortNear
+ cmp band
+ bcs @BudgetOK
+ cmp #7
+ bcc @AbortNear
+ ; If the blanking deadline approaches beyond four tiles, use the last
+ ; quantized far silhouette rather than risk overrunning a frame.
+ lda hit
+ cmp #24
+ bcc @AbortNear
+ lda #60
+ sta hit
+ ldx #0
+ jmp @Wall
+@AbortNear
+ jmp MainReturn
+@BudgetOK
+ lda tx
+ cmp ty
+ bcs @StepY
+ sta hit
+ clc
+ adc dx
+ sta tx
+ ldx #0
+ lda cell
+ clc
+ adc stepx
+ jmp @Lookup
+@StepY
+ lda ty
+ sta hit
+ clc
+ adc dy
+ sta ty
+ ldx #1
+ lda cell
+ clc
+ adc stepy
+@Lookup
+ sta cell
+ tay
+ lda (ptr),y
+ beq @Empty
+ jmp @Wall
+@Empty
+ ; Bound distant geometry at the minimum representable wall height.
+ lda hit
+ cmp #60
+ bcc @NearGeometry
+ jmp @Wall
+@NearGeometry
+ lda paircount
+ bne @EntitySample
+ jmp @Step
+@EntitySample
+ ; choose nearest live visible enemy from traversed empty cells
+ lda hit
+ clc
+ adc #4
+ bcc @DOK
+ lda #255
+@DOK
+ sta tmp
+ cmp #64
+ bcc @InRange
+ jmp @Again
+@InRange
+ cmp tdist
+ bcc @CheckEnemies
+ beq @CompareTie
+ jmp @CheckItems
+@CompareTie
+ ; ties favor the columns closer to the crosshair
+ ldx ray
+ lda @CenterDistance,x
+ ldx tray
+ cmp @CenterDistance,x
+ bcs @CheckItems
+@CheckEnemies
+ lda cell
+ cmp enemy+0
+ bne @ENext0
+ ldy ehp+0
+ beq @ENext0
+ ldx #0
+ jmp @EFound
+@ENext0
+ cmp enemy+1
+ bne @ENext1
+ ldy ehp+1
+ beq @ENext1
+ ldx #1
+ jmp @EFound
+@ENext1
+ cmp enemy+2
+ bne @ENext2
+ ldy ehp+2
+ beq @ENext2
+ ldx #2
+ jmp @EFound
+@ENext2
+ ldx stagecount
+ cpx #5
+ bcc @CheckItems
+ cmp enemy+3
+ bne @ENext3
+ ldy ehp+3
+ beq @ENext3
+ ldx #3
+ jmp @EFound
+@ENext3
+ cmp enemy+4
+ bne @ENext4
+ ldy ehp+4
+ beq @ENext4
+ ldx #4
+ jmp @EFound
+@ENext4
+ cpx #7
+ bcc @CheckItems
+ cmp enemy+5
+ bne @ENext5
+ ldy ehp+5
+ beq @ENext5
+ ldx #5
+ jmp @EFound
+@ENext5
+ cmp enemy+6
+ bne @ENext6
+ ldy ehp+6
+ beq @ENext6
+ ldx #6
+ jmp @EFound
+@ENext6
+ jmp @CheckItems
+@EFound
+ stx target
+ lda tmp
+ sta tdist
+ lda ray
+ sta tray
+@CheckItems
+ lda tmp
+ cmp mdist
+ bcs @Again
+ lda cell
+ cmp mask
+ bne @TryMed1
+ lda medmask
+ and #1
+ bne @Again
+ ldx #0
+ beq @FoundMed
+@TryMed1
+ cmp inv
+ bne @TryMed2
+ lda medmask
+ and #2
+ bne @Again
+ ldx #1
+ bne @FoundMed
+@TryMed2
+ cmp height
+ bne @Again
+ lda medmask
+ and #4
+ bne @Again
+ ldx #2
+@FoundMed
+ stx medtarget
+ lda tmp
+ sta mdist
+ lda ray
+ sta mray
+@Again
+ jmp @Step
+@Wall
+ ; Adapted from Kezax/Dentifrice's RayCast output (MIT, 2018):
+ ; one side bit per ray, two 4-bit heights per byte.
+ ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
+ stx paircount
+ ldx hit
+ lda @Height,x
+ sta height
+ lda ray
+ lsr
+ tax
+ bcs @HeightLo
+ lda RayHeights,x
+ sta tmp
+ lsr
+ lsr
+ lsr
+ lsr
+ sta row
+ lda height
+ asl
+ asl
+ asl
+ asl
+ sta hit
+ lda tmp
+ and #$0f
+ ora hit
+ sta RayHeights,x
+ jmp @HeightDone
+@HeightLo
+ lda RayHeights,x
+ sta tmp
+ and #$0f
+ sta row
+ lda tmp
+ and #$f0
+ ora height
+ sta RayHeights,x
+@HeightDone
+ ldx ray
+ lda @Mask,x
+ sta mask
+ eor #255
+ sta inv
+ lda @ColorOffset,x
+ tay
+ lda paircount
+ beq @ClearSide
+ lda ColorsData,y
+ ora mask
+ jmp @StoreSide
+@ClearSide
+ lda ColorsData,y
+ and inv
+@StoreSide
+ sta ColorsData,y
+ ; Temporal extension of the fork's XOR delta coding: update only PF
+ ; bytes crossed by a ray's changed height, not all ten raster rows.
+ lda height
+ cmp row
+ beq @Done
+ bcc @Shrinking
+ sec
+ sbc row
+ tay
+ lda @Offset,x
+ clc
+ adc row
+ tax
+ jmp @DeltaLoop
+@Shrinking
+ lda row
+ sec
+ sbc height
+ tay
+ lda @Offset,x
+ clc
+ adc height
+ tax
+@DeltaLoop
+ lda r0,x
+ eor mask
+ sta r0,x
+ inx
+ dey
+ bne @DeltaLoop
+@Done
+ inc ray
+ lda castMode
+ beq @Return
+ cmp #1
+ bne @Rotated
+ lda ray
+ cmp #12
+ bcc @Resample
+ cmp #20
+ bcs @Resample
+ clc
+ adc #1
+ and #$fe
+ sta ray
+ jmp MainReturn
+@Rotated
+ cmp #2
+ bne @TurnRight
+ lda ray
+ cmp #8
+ bcc @Return
+ bcs @Resample
+@TurnRight
+ lda ray
+ cmp #24
+ bcs @Return
+@Resample
+ clc
+ adc #3
+ and #$fc
+ sta ray
+@Return
+ jmp MainReturn
+@CenterDistance
+ .byte 16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16

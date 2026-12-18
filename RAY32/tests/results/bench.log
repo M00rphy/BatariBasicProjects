@@ -1,0 +1,4 @@
+{"name":"idle","sweeps":148,"rate":14.8,"full":0,"history":{"262":631}}
+{"name":"turn-right","sweeps":150,"rate":15,"full":0,"history":{"262":1263}}
+{"name":"turn-left","sweeps":143,"rate":14.3,"full":0,"history":{"262":1895}}
+{"name":"forward","sweeps":118,"rate":11.8,"full":20,"history":{"262":2529}}

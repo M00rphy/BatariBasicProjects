@@ -1,0 +1,4 @@
+Death real joystick PASS 2480
+Reset PASS
+Stress test 7167 { '262': 7164 }
+All steady frames 262 lines PASS
