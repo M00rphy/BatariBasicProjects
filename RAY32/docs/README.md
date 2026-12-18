@@ -8,6 +8,7 @@ game content: maps, enemies, sprites, colours and game rules all live in your pr
 | [GETTING_STARTED.md](GETTING_STARTED.md) | build and run your first 3D game in ten minutes |
 | [TUTORIAL.md](TUTORIAL.md) | follow a complete, tested walk-through from an empty folder to your own game |
 | [TITLESCREEN.md](TITLESCREEN.md) | make title-screen images from text or PNG without visualbB |
+| [TESTING.md](TESTING.md) | run all the checks with one command |
 | [PAL.md](PAL.md) | build for 50 Hz PAL televisions |
 | [LEVEL_EDITOR.md](LEVEL_EDITOR.md) | draw levels and sprites in the browser instead of typing them |
 | [MUSIC.md](MUSIC.md) | write songs (text, piano-roll editor or MIDI file) and play them on the Atari 2600 |

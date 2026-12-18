@@ -41,3 +41,13 @@
   player 1 on odd lines), so the second letter sits one scanline lower. It is inherent to the kernel's line alternation; not fixed.
 - PAL: see PAL.md (emulator only).
 - Still not verified: real hardware, a real PAL TV, the 96x2 title (about 503 lines per frame) in Stella, audio of the `--full` template.
+
+## Other batari Basic kernels (DPC+, multisprite)
+| Kernel | Status |
+|---|---|
+| standard kernel, `set kernel_options` (pfcolors, ...) | works: this is what the examples use before jumping into the 3D |
+| titlescreen kernel | works (examples/prototype `cripta_3d`) |
+| **DPC+** | **not compatible, by design.** DPC+ is its own cartridge format (32K, DPC chip + ARM coprocessor, its own bank switching). RAY32 lives in a 64K EF cartridge (16 banks, hotspots `$1FE0`); a cartridge has one mapper, so the two cannot share a ROM. Checked: bB stops with `bank not supported` when a RAY32 project says `set kernel DPC+`. |
+| **multisprite** | **not verified.** It is a different bB kernel with another RAM map. The toolchain used here could not assemble any multisprite or DPC+ program, not even a standalone one (or the existing `fnaf.bas`: "references to unknown symbols"), so the result of mixing it with RAY32 (it also failed with unknown symbols) says nothing about RAY32. Needs a toolchain that builds multisprite on its own first. |
+Why a bB kernel can in principle coexist: the 3D engine replaces the screen kernel while it runs; your bB code only runs before it (title, intro)
+and in the logic callback. What it cannot do is use the 128 bytes of RAM, which the 3D engine owns (see ARCHITECTURE.md).
