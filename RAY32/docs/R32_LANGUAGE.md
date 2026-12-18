@@ -3,6 +3,15 @@
 `game.r32` = batari Basic source + `r32` blocks. `tools/ray32.py` removes the blocks, generates the assembler that
 RAY32 needs, and writes a normal `game.bas`. Every block ends with a line containing only `end`.
 
+## End-screen text
+`r32 text win WIN` and `r32 text defeat RIP` set the words shown when the player wins or dies: 1 to 4 characters from
+`A-Z 0-9 ! -` and space, drawn in a built-in 3x5 font (two letters per player sprite). Without these lines the words are
+WIN and RIP. Tested: both screens render legibly in the emulator.
+
+## Title screen
+The bB titlescreen kernel works in front of the game (see TUTORIAL 6b). `python3 tools/make_title.py <titlescreen folder> "CRIPTA" "FIRE" --color 34`
+writes the title images (two lines of up to 6 letters) without any art tool.
+
 ## Creating a project
 `ray32.py new <folder>` writes a commented starter `game.r32`; add `--full` for the big example (intro, sprites, 3 levels, sound, tuning constants).
 

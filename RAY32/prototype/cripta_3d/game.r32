@@ -13,6 +13,10 @@ TitleLoop
  include "titlescreen/asm/titlescreen.asm"
 end
 
+rem end-screen words (up to 4 letters each)
+r32 text win WIN
+r32 text defeat RIP
+
 r32 colors
   walls  $9c $4c $6c
   shade  $96 $46 $66

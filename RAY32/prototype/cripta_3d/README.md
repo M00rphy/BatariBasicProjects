@@ -8,7 +8,7 @@ Build and run:
     python3 ../../tools/ray32.py game.r32 --build --run
 
 - `game.r32` -- the whole game (title loop, titlescreen bank, colours, 3 levels, rules).
-- `titlescreen/` -- the visualbB titlescreen files. The images are a placeholder (Bentley's Family Pizza, copied from AnimsRevenge); replace them with your own.
+- `titlescreen/` -- the visualbB titlescreen files. The title images are generated with `tools/make_title.py`; only the 48x1_1 and 48x1_2 images are kept.
 - `game.bas`, `ray32_*.asm` -- generated; safe to delete.
 
-Known issue: the win/defeat screens use placeholder letters that are drawn wrongly ("WI", "R J L").
+The win/defeat words come from the `r32 text` lines in `game.r32`.

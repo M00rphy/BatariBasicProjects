@@ -47,3 +47,5 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - `ray32.py new <folder> [--full]` creates a commented starter or a full example (templates `starter.r32`, `full.r32`); comments (`rem`, `;`) allowed on `enemy`/`medkit` lines; build reports free bytes in the logic bank and fails clearly when a bank overflows.
 - Verified: bB titlescreen kernel in bank 2 + RAY32 3D (title -> FIRE -> 3D). Documented in TUTORIAL 6b.
 - Merged the title-screen example and the CRIPTA game into one project, `prototype/cripta_3d`; `crypt_3d` and `title_3d` removed (history keeps them). Known issue: placeholder win/defeat letters render wrongly.
+- End screens fixed: `r32 text win|defeat WORD` (3x5 font, up to 4 letters) replaces the broken placeholder glyphs ("WI", "R J L") in generated builds. The standalone kernel ROM still contains the old glyphs.
+- `tools/make_title.py` writes titlescreen-kernel images from text; cripta_3d has a CRIPTA title.

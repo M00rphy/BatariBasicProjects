@@ -162,6 +162,16 @@ and the 3D frames are 262 lines. Notes:
 - The 3D game cannot return to the title screen (the engine owns the RAM); pressing RESET during 3D restarts the 3D game itself, not the title screen (the engine handles RESET).
 - The titlescreen kernel is big: keep it in one bank (2-8 or 13-16) and do not choose a bank in 9-12.
 
+**Make a title without an art tool:**
+```
+python3 /path/to/RAY32/tools/make_title.py titlescreen "CRIPTA" "FIRE" --color 34 --color2 0e
+```
+It rewrites `48x1_1_image.asm` and `48x1_2_image.asm`; your `titlescreen_layout.asm` must list
+`draw_48x1_1` and `draw_48x1_2` (the example uses `draw_space 40`, `draw_48x1_1`, `draw_space 20`, `draw_48x1_2`).
+For real artwork use visualbB's title editor instead.
+
+**End-screen words:** `r32 text win WIN` / `r32 text defeat RIP` (see R32_LANGUAGE.md).
+
 ## 7. Bank space
 Your `r32 logic` and any bB code you put in bank 11 share it with the engine. The build prints
 `your game logic (bank 11) has about N bytes free` (the starter leaves about 1,400; `--full` about 650).

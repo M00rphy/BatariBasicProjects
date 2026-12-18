@@ -6,8 +6,9 @@
  ; it won't use any rom space.
 
  MAC titlescreenlayout
+	draw_space 40
 	draw_48x1_1
-	draw_48x2_1
+	draw_space 20
 	draw_48x1_2
  ENDM
 

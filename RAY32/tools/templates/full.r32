@@ -81,6 +81,10 @@ r32 colors
   sprites $2e $0e $1e
 end
 
+rem  Words shown on the end screens (1-4 characters: A-Z 0-9 ! - space).
+r32 text win WIN
+r32 text defeat RIP
+
 rem  Sprites are 8 pixels wide.  "far" = small view (8 rows); "near" = close-up (16 rows, optional:
 rem  if you leave it out it is made by doubling "far").
 rem  enemy0 / enemy1 / enemy2 are the three enemy looks (choose per enemy with "look N").

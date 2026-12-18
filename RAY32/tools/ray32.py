@@ -26,6 +26,34 @@ def default_pages():
         pages[lines[0].strip()] = [int(x) for l in lines[1:] for x in l.split(".byte")[1].split(",")]
     return pages
 
+
+# ---------- end-screen text: 3x5 font, 2 letters per player, up to 4 letters ----------
+FONT = {
+ "A":("010","101","111","101","101"),"B":("110","101","110","101","110"),"C":("011","100","100","100","011"),
+ "D":("110","101","101","101","110"),"E":("111","100","110","100","111"),"F":("111","100","110","100","100"),
+ "G":("011","100","101","101","011"),"H":("101","101","111","101","101"),"I":("111","010","010","010","111"),
+ "J":("001","001","001","101","010"),"K":("101","101","110","101","101"),"L":("100","100","100","100","111"),
+ "M":("101","111","111","101","101"),"N":("110","101","101","101","101"),"O":("010","101","101","101","010"),
+ "P":("110","101","110","100","100"),"Q":("010","101","101","110","011"),"R":("110","101","110","101","101"),
+ "S":("011","100","010","001","110"),"T":("111","010","010","010","010"),"U":("101","101","101","101","111"),
+ "V":("101","101","101","101","010"),"W":("101","101","111","111","101"),"X":("101","101","010","101","101"),
+ "Y":("101","101","010","010","010"),"Z":("111","001","010","100","111"),
+ "0":("111","101","101","101","111"),"1":("010","110","010","010","111"),"2":("110","001","010","100","111"),
+ "3":("110","001","010","001","110"),"4":("101","101","111","001","001"),"5":("111","100","110","001","110"),
+ "6":("011","100","111","101","111"),"7":("111","001","010","010","010"),"8":("111","101","111","101","111"),
+ "9":("111","101","111","001","110"),"!":("010","010","010","000","010"),"-":("000","000","111","000","000"),
+ " ":("000","000","000","000","000"),
+}
+DEFAULT_TEXT = {"win": "WIN", "defeat": "RIP"}
+# win text lives in the enemy0 pages, defeat text in the enemy1 pages (the kernel reads them at offset 128)
+TEXT_PAGE = {"win": "SpriteVel", "defeat": "SpriteSkull"}
+
+def text_pages(text, pages):
+    """Write 'text' (<= 4 letters) as two 8x20 bitmaps: player 0 gets letters 1-2, player 1 letters 3-4."""
+    text = text.upper().ljust(4)
+    return [[sum((1 if FONT[c][r][b] == "1" else 0) << (7 - (k * 4 + b)) for k, c in enumerate(text[h * 2:h * 2 + 2]) for b in range(3))
+             for r in range(5) for _ in range(4)] for h in range(2)]
+
 PAGE = {"enemy0": "SpriteVel", "enemy1": "SpriteSkull", "enemy2": "SpriteKing", "medkit": "SpriteMed"}
 
 def emit_page(name, data):
@@ -105,6 +133,11 @@ def parse(text):
             body, i2 = block(i)
             if w[2] not in PAGE or w[3] not in ("far", "near"): fail("sprite names: enemy0 enemy1 enemy2 medkit, then far|near", i + 1)
             sprites[(w[2], w[3])] = art_bytes([l for _, l in body if l.strip()], i + 1); i = i2
+        elif kind == "text":
+            if len(w) < 3 or w[2].lower() not in DEFAULT_TEXT: fail("use: r32 text win WIN   or   r32 text defeat RIP", i + 1)
+            txt = raw.split(None, 3)[3].strip().strip('"').upper() if len(w) > 3 else ""
+            if not 1 <= len(txt) <= 4 or any(c not in FONT for c in txt): fail("end-screen text: 1-4 characters from A-Z 0-9 ! - and space", i + 1)
+            sprites[("text", w[2].lower())] = txt; i += 1
         elif kind == "colors":
             body, i2 = block(i)
             for ln, l in body:
@@ -154,6 +187,9 @@ def gen_levels(levels):
 
 def gen_assets(sprites, colors, nlev):
     pages = default_pages()
+    texts = dict(DEFAULT_TEXT)
+    for (name, size), rows in list(sprites.items()):
+        if name == "text": texts[size] = rows; del sprites[(name, size)]
     for (name, size), rows in sprites.items():
         base = PAGE[name] + ("Far" if size == "far" else "Near")
         if len(rows) not in (8, 16): fail(f"sprite {name} {size}: use 8 or 16 rows")
@@ -169,6 +205,13 @@ def gen_assets(sprites, colors, nlev):
             data = pages[base][:]
             for n in range(80, 96): data[n] = 0
             for n, b in enumerate([r for r in rows for _ in (0, 1)]): data[80 + n] = b
+            pages[base] = data
+    for kind_, txt in texts.items():
+        for half, glyph in enumerate(text_pages(txt, pages)):
+            base = TEXT_PAGE[kind_] + ("Far", "Near")[half]
+            data = pages[base][:]
+            for n in range(128, 160): data[n] = 0
+            for n, b in enumerate(glyph): data[128 + n] = b
             pages[base] = data
     o = ["R32_CUSTOM_ASSETS = 1", " MAC R32_SPRITES"]
     o += [emit_page(n, d) for n, d in pages.items()]
@@ -256,4 +299,5 @@ def main():
     if "--build" in args or "--run" in args: build(out, "--run" in args)
     else: print("ray32: compile game.bas with batari Basic / Atari Dev Studio (or re-run with --build --run).")
 
-main()
+if __name__ == "__main__":
+    main()
