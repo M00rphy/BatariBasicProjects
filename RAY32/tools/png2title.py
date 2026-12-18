@@ -13,6 +13,7 @@ Options:
   --out DIR       titlescreen folder (default: current folder)
   --color HEX     colour byte for 48x1 (e.g. 34 = red); default: the picture's average colour
   --bg HEX        background colour byte of the picture area (48x1/48x2); default 00 (black)
+  --pal           write PAL colour bytes (the NTSC ones are translated to the closest PAL hue)
   --threshold N   a pixel is lit when its brightness is >= N (0-255, default 30); --invert lights the dark ones
   --dither MODE   floyd (error diffusion), bayer (ordered pattern) or none (default): grey tones become dot patterns
   --contrast N    -100..100, makes the picture flatter or harsher before converting (default 0)
@@ -21,6 +22,7 @@ Needs Pillow (pip install pillow).
 """
 import re, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 NTSC = [  # Atari 2600 NTSC colours as 0xRRGGBB, index = TIA colour byte >> 1 (hue*8 + luminance/2)
     0x000000, 0x404040, 0x6c6c6c, 0x909090, 0xb0b0b0, 0xc8c8c8, 0xdcdcdc, 0xf4f4f4,
@@ -151,10 +153,15 @@ def encode(rows, kernel, slot, color, bg, width):
     colors, last = [], 0x0e
     for bits, cols in rows:
         last = row_color(cols, last); colors.append(last)
+    if "--pal" in sys.argv:          # NTSC colour bytes -> closest PAL hue (tools/palette.py)
+        from palette import to_pal
+        colors = [to_pal(c) for c in colors]; bg = to_pal(bg)
+        if color is not None: color = to_pal(color)
     if kernel == "48x1":
         if color is None:
             allc = [c for _, cs in rows for c in cs]
             color = row_color(allc, 0x0e)
+            if "--pal" in sys.argv: color = to_pal(color)
         o += [f" ifnconst bmp_{tag}_PF1", f"bmp_{tag}_PF1", " endif", "        BYTE %00000000",
               f" ifnconst bmp_{tag}_PF2", f"bmp_{tag}_PF2", " endif", "        BYTE %00000000",
               f" ifnconst bmp_{tag}_background", f"bmp_{tag}_background", " endif", f"        BYTE ${bg:02x}", "",
@@ -185,7 +192,7 @@ def main():
     pos = []
     i = 0
     while i < len(a):
-        if a[i] in ("--invert", "--fit"): opt[a[i]] = True
+        if a[i] in ("--invert", "--fit", "--pal"): opt[a[i]] = True
         elif a[i].startswith("--"):
             if i + 1 >= len(a): die(f"{a[i]} needs a value")
             opt[a[i]] = a[i + 1]; i += 1

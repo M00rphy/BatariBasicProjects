@@ -53,3 +53,6 @@ also compile and display in the emulator: a new 96x2 picture with a colour gradi
 - Only the NTSC palette is used for matching colours (PAL machines show different hues for the same colour byte).
 - The tools do not edit `titlescreen_layout.asm`; list the pictures there yourself.
 - visualbB's music tool is not replaced.
+
+## PAL
+`make_title.py` and `png2title.py` take `--pal`: the colour bytes are translated to the closest PAL hue (`tools/palette.py`). See PAL.md.

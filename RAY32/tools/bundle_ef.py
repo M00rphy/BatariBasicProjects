@@ -15,7 +15,8 @@ All RAY32 symbols get an R32_ prefix so they cannot collide with the user's bB
 labels or dim aliases. The bank-switch stubs sit at $1F90 of every bank (below
 bB's own stub at $1FBC) and hotspots are the EF ones ($1FE0 + bank - 1).
 """
-import re, sys, pathlib
+import os, re, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 root = pathlib.Path(__file__).resolve().parent.parent
 kernel = root / "kernel"
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / "ef"
@@ -134,8 +135,24 @@ _g = _g.replace(_old, _new)
 game_text = (_g + "\n"
              + with_custom("", radar_custom() + "\n" + rad_row, inline("ray32/defaults/radar.inc")) + "\n"
              + with_custom("", game_custom(), gd_spec) + "\n" + gd_gen)
+PAL = os.environ.get("R32_REGION", "ntsc").lower() == "pal"
+PAL_VBLANK, PAL_OVERSCAN = int(os.environ.get("R32_PAL_VB", 72)), int(os.environ.get("R32_PAL_OS", 66))   # TIM64T values: 43 / 37 on NTSC
+
+def pal_main(t):
+    """PAL build of main.inc: longer blanking (312 lines instead of 262) and PAL colour bytes."""
+    from palette import to_pal
+    def conv_hex(m): return m.group(1) + ",".join("$%02x" % to_pal(int(x, 16)) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(2)))
+    for nm in ("WallColor", "WallDark", "SpriteColor", "TorchColor", "TorchColorFlash"):
+        t, n = re.subn(rf"(?m)^({nm} \.byte )([^\n]+)$", conv_hex, t); assert n == 1, nm
+    t, n = re.subn(r"(?ms)^(Background\n \.byte )([^\n]+)$", lambda m: m.group(1) + ",".join(str(to_pal(int(x))) for x in m.group(2).split(",")), t); assert n == 1
+    t, n = re.subn(r"(?m)^ lda #\$(ce|02|0e|1c|44|4a)$", lambda m: " lda #$%02x" % to_pal(int(m.group(1), 16)), t); assert n >= 10, n
+    for old_, new_ in ((" lda #43\n sta TIM64T", f" lda #{PAL_VBLANK}\n sta TIM64T"), (" lda #37\n sta TIM64T", f" lda #{PAL_OVERSCAN}\n sta TIM64T")):
+        assert t.count(old_) == 1, old_; t = t.replace(old_, new_)
+    return t
+
 def main_src():
     t = read("ray32/main.inc")
+    if PAL: t = pal_main(t)
     blk = re.compile(r' if R32_CUSTOM_ASSETS\n include "sprites\.inc"\n else\n include "ray32/defaults/sprites\.inc"\n endif')
     t, n = blk.subn(lambda m: " if R32_CUSTOM_ASSETS\n R32_SPRITES\n else\n" + inline("ray32/defaults/sprites.inc") + "\n endif", t)
     assert n == 1
@@ -214,7 +231,7 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
     body = re.sub(r'(?m)^\s*(ORG|RORG)\s.*$', '', body)
     if key == "b3":
         # in-3D music (r32 music3d): tick once per frame inside the timed vblank, and let the music take voice 0 back after a sound effect
-        q = " lda #43\n sta TIM64T\n"
+        q = f" lda #{PAL_VBLANK if PAL else 43}\n sta TIM64T\n"
         assert body.count(q) == 1, "vblank timer not found"
         body = body.replace(q, q + " ifconst R32_MUSIC\n jsr R32_MusicTick\n endif\n")
         q = "R32_MQuiet\n lda #0\n sta AUDV0\n"

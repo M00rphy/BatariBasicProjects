@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make_title.py -- write the images of a bB titlescreen-kernel title page without any art tool.
 
-    python3 make_title.py <titlescreen folder> "CRIPTA" "FIRE" [--color34] [--color2 0e]
+    python3 make_title.py <titlescreen folder> "CRIPTA" "FIRE" [--color34] [--color2 0e] [--pal]
 
 Line 1 (up to 6 letters) goes in the 48x1_1 bitmap, line 2 (up to 6 letters) in 48x1_2, each letter 6x20 pixels
 in the 3x5 font that ray32.py uses for the end screens.  Colours are hex bytes, e.g. --color 34 (red).
@@ -25,6 +25,9 @@ def column(ch, hscale=2, vscale=4):
     return ["00000000"] * top + rows + ["00000000"] * (H - top - len(rows))
 
 def image(n, text, color, bg="c2"):
+    if "--pal" in sys.argv:      # colours given as NTSC bytes -> closest PAL hue
+        from palette import to_pal
+        color = "%02x" % to_pal(int(color, 16)); bg = "%02x" % to_pal(int(bg, 16))
     text = text.upper()[:6].center(6)
     o = [f"bmp_48x1_{n}_window = {H}", f"bmp_48x1_{n}_height = {H}", ""]
     o += [f" ifnconst bmp_48x1_{n}_PF1", f"bmp_48x1_{n}_PF1", " endif", "        BYTE %00000000",

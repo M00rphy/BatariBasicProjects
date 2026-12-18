@@ -83,6 +83,7 @@ def art_bytes(rows, ln):
 
 # ---------- parser ----------
 MUSIC3D = {}
+REGION = {"name": "ntsc"}
 
 def parse(text):
     user, levels, sprites, colors, logic = [], [], {}, {}, None
@@ -138,6 +139,9 @@ def parse(text):
         elif kind == "music":
             if len(w) < 4: fail("use: r32 music <Name> <file.r32m|file.mid> [mono] [noloop] [var q]", i + 1)
             user.append(make_music(w[2], w[3], [x.lower() for x in w[4:]], i + 1)); i += 1
+        elif kind == "region":
+            if len(w) < 3 or w[2].lower() not in ("ntsc", "pal"): fail("use: r32 region ntsc   or   r32 region pal", i + 1)
+            REGION["name"] = w[2].lower(); i += 1
         elif kind == "music3d":
             if len(w) < 3: fail("use: r32 music3d <file.r32m|file.mid> [step N]", i + 1)
             opts = [x.lower() for x in w[3:]]
@@ -169,10 +173,11 @@ def make_music3d(out):
     import r32music
     f = SRC_DIR / MUSIC3D["file"]
     if not f.exists(): fail(f"music file not found: {f}", MUSIC3D["line"])
-    song = r32music.song_from_midi(f) if f.suffix.lower() in (".mid", ".midi") else r32music.parse_text(f.read_text())
+    fps = 50 if REGION["name"] == "pal" else 60
+    song = r32music.song_from_midi(f, fps=fps) if f.suffix.lower() in (".mid", ".midi") else r32music.parse_text(f.read_text(), fps)
     g = r32music.compile_grid(song, MUSIC3D["step"])
     (out / "ray32_music.asm").write_text(r32music.grid_asm(g))
-    print(f"ray32: music3d: {g['n']} steps of {g['step']} frames = {g['n'] * g['step'] / 60:.1f} s, {2 * g['n']} bytes of data" + (f", {len(g['bad'])} notes out of tune" if g["bad"] else ""))
+    print(f"ray32: music3d: {g['n']} steps of {g['step']} frames = {g['n'] * g['step'] / g['fps']:.1f} s, {2 * g['n']} bytes of data" + (f", {len(g['bad'])} notes out of tune" if g["bad"] else ""))
 
 def make_music(name, path, opts, line):
     """r32 music: turn a song file into bB code (player + data) placed in the game's own bank"""
@@ -181,8 +186,9 @@ def make_music(name, path, opts, line):
     f = (SRC_DIR / path)
     if not f.exists(): fail(f"music file not found: {f}", line)
     var = opts[opts.index("var") + 1] if "var" in opts else "a"
-    if f.suffix.lower() in (".mid", ".midi"): song = r32music.song_from_midi(f)
-    else: song = r32music.parse_text(f.read_text())
+    fps = 50 if REGION["name"] == "pal" else 60
+    if f.suffix.lower() in (".mid", ".midi"): song = r32music.song_from_midi(f, fps=fps)
+    else: song = r32music.parse_text(f.read_text(), fps)
     events, rep = r32music.compile_song(song)
     if not events: fail("the song is empty", line)
     code = r32music.bb_code(events, name, var, "mono" in opts or not song.notes[1], "noloop" not in opts, "data" in opts, song.fps)
@@ -254,7 +260,11 @@ def gen_assets(sprites, colors, nlev):
     def lst(key, dflt):
         v = colors.get(key, dflt)
         if len(v) < nlev: v = (v * nlev)[:nlev]
-        return ",".join(x if x.startswith("$") else "$" + x for x in v)
+        v = [x if x.startswith("$") else "$" + x for x in v]
+        if REGION["name"] == "pal":      # colours are written as NTSC bytes; translate them to the closest PAL hue
+            from palette import to_pal
+            v = ["$%02x" % to_pal(int(x[1:], 16)) for x in v]
+        return ",".join(v)
     o += [f" MAC R32_WALLCOLORS\n .byte {lst('walls', ['9c','4c','6c'])}\n ENDM",
           f" MAC R32_WALLDARKS\n .byte {lst('shade', ['96','46','66'])}\n ENDM",
           f" MAC R32_SPRITECOLORS\n .byte {lst('sprites', ['2e','0e','1e'])}\n ENDM"]
@@ -308,13 +318,18 @@ def main():
     if args[0] == "new": return new_project(args)
     src = Path(args[0]); SRC_DIR = src.resolve().parent; out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
     out.mkdir(parents=True, exist_ok=True)
-    user, levels, sprites, colors, logic = parse(src.read_text())
+    text = src.read_text()
+    rm = re.search(r"(?mi)^\s*r32\s+region\s+(ntsc|pal)\b", text)      # known before parsing: music and colours depend on it
+    if rm: REGION["name"] = rm.group(1).lower()
+    if "--pal" in args: REGION["name"] = "pal"
+    user, levels, sprites, colors, logic = parse(text)
     if not levels: fail("no 'r32 level' blocks found")
     if logic is None: logic = "default"
     if logic == "default":
         logic = (HERE / "templates" / "logic_default.bas").read_text().replace("@LAST@", str(len(levels) - 1))
     user_code = "\n".join(user).strip("\n")
     if "set romsize" not in user_code: user_code = " set romsize 64k\n" + user_code
+    if REGION["name"] == "pal" and "set tv" not in user_code: user_code = " set tv pal\n" + user_code
     if not re.search(r"\bR32Start\b", user_code):
         user_code += "\n rem RAY32: start the 3D engine\n goto R32Start bank12"
     used = {int(n) for n in re.findall(r"(?m)^\s*bank\s+(\d+)", user_code)} | {1}
@@ -335,7 +350,8 @@ def main():
         " bank 12", "R32Start", *start,
         " asm", " include \"ray32_b3.asm\"", "end", ""]
     (out / "game.bas").write_text("\n".join(gen))
-    subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL)
+    env = dict(os.environ, R32_REGION=REGION["name"])
+    subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL, env=env)
     print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels).")
     if "--build" in args or "--run" in args: build(out, "--run" in args)
     else: print("ray32: compile game.bas with batari Basic / Atari Dev Studio (or re-run with --build --run).")

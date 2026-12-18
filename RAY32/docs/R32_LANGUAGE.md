@@ -8,6 +8,9 @@ RAY32 needs, and writes a normal `game.bas`. Every block ends with a line contai
 `A-Z 0-9 ! -` and space, drawn in a built-in 3x5 font (two letters per player sprite). Without these lines the words are
 WIN and RIP. Tested: both screens render legibly in the emulator.
 
+## Region
+`r32 region ntsc|pal` (default ntsc), or `--pal` on the command line, builds for a 50 Hz PAL television; see PAL.md.
+
 ## Music
 `r32 music Name file.r32m|file.mid [mono] [noloop] [data] [var q]` inserts a song (player + data) in your own bB code; see MUSIC.md.
 

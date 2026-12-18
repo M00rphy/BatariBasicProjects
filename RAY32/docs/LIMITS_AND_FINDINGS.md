@@ -39,4 +39,5 @@
 - Levels 1-3 load with 5, 6 and 3 enemies; end screens show "RIP" and "WIN"; every frame is 262 lines.
 - Known cosmetic limit: the two letters of an end-screen word are drawn on alternating scanlines (player 0 on even lines,
   player 1 on odd lines), so the second letter sits one scanline lower. It is inherent to the kernel's line alternation; not fixed.
-- Still not verified: real hardware, PAL, the 96x2 title (about 503 lines per frame) in Stella, audio of the `--full` template.
+- PAL: see PAL.md (emulator only).
+- Still not verified: real hardware, a real PAL TV, the 96x2 title (about 503 lines per frame) in Stella, audio of the `--full` template.

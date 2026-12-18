@@ -56,3 +56,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - r32music: `--start/--end` (window) and `--split` (riff/lead by pitch) for MIDI import; cripta_3d 3D music is now the real E1M1 MIDI (18 s window) instead of the hand-written approximation.
 - `tools/level_editor.html`: browser editor for levels (map, enemies, medkits) and sprites; round-trips game.r32; docs/LEVEL_EDITOR.md.
 - Level editor: fills cells between fast mouse moves, fixed panel width, open-border warning. Browser tests for both editors in tests/.
+- PAL support: `r32 region pal` / `--pal` (312-line frames, translated colours via tools/palette.py, music rescaled to 50 fps); `--pal` for make_title and png2title; docs/PAL.md.
