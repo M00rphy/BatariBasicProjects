@@ -136,6 +136,32 @@ Remember the 3D engine takes all RAM when it starts: bB variables do not survive
 (see [LIMITS_AND_FINDINGS.md](LIMITS_AND_FINDINGS.md)). Do not use a variable name bB already owns (`t`, `a`..`z`, e.g. `dim t = a` fails)
 in `dim x = ...` -- the assembler reports "EQU: Value mismatch".
 
+## 6b. Title screen kernel + RAY32 (tested)
+The batari Basic titlescreen kernel (the `titlescreen/` folder made by visualbB) works in front of the 3D game.
+Copy the `titlescreen/` folder next to `game.r32`, design it as usual, then:
+```
+ set kernel_options pfcolors
+TitleLoop
+ gosub titledrawscreen bank2
+ if joy0fire || switchreset then goto R32Start bank12
+ goto TitleLoop
+
+ bank 2
+ asm
+ include "titlescreen/asm/titlescreen.asm"
+end
+
+r32 level
+  ...
+end
+```
+`ray32.py` sees that you declared `bank 2` and does not generate a spare one. Build with `--build` as usual.
+Tested with the Bentley's Family Pizza title from the AnimsRevenge project: the title appears, FIRE starts the 3D game,
+and the 3D frames are 262 lines. Notes:
+- The title screen kernel draws its own frame (368 lines in that example, a PAL-length frame); that is the kernel's own timing, not RAY32's.
+- The 3D game cannot return to the title screen (the engine owns the RAM); RESET restarts the whole ROM, which shows the title again? *Not tested.*
+- The titlescreen kernel is big: keep it in one bank (2-8 or 13-16) and do not choose a bank in 9-12.
+
 ## 7. Bank space
 Your `r32 logic` and any bB code you put in bank 11 share it with the engine. The build prints
 `your game logic (bank 11) has about N bytes free` (the starter leaves about 1,400; `--full` about 650).
