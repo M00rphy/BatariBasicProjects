@@ -159,7 +159,7 @@ end
 Tested with the Bentley's Family Pizza title from the AnimsRevenge project: the title appears, FIRE starts the 3D game,
 and the 3D frames are 262 lines. Notes:
 - The title screen kernel draws its own frame (368 lines in that example, a PAL-length frame); that is the kernel's own timing, not RAY32's.
-- The 3D game cannot return to the title screen (the engine owns the RAM); RESET restarts the whole ROM, which shows the title again? *Not tested.*
+- The 3D game cannot return to the title screen (the engine owns the RAM); pressing RESET during 3D restarts the 3D game itself, not the title screen (the engine handles RESET).
 - The titlescreen kernel is big: keep it in one bank (2-8 or 13-16) and do not choose a bank in 9-12.
 
 ## 7. Bank space
