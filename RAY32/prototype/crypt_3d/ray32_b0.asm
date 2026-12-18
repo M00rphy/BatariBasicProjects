@@ -227,7 +227,7 @@ R32_R0ENext1
  jmp R32_R0EFound
 R32_R0ENext2
  ldx R32_stagecount
- cpx #5
+ cpx #4
  bcc R32_R0CheckItems
  cmp R32_enemy+3
  bne R32_R0ENext3
@@ -236,6 +236,8 @@ R32_R0ENext2
  ldx #3
  jmp R32_R0EFound
 R32_R0ENext3
+ cpx #5
+ bcc R32_R0CheckItems
  cmp R32_enemy+4
  bne R32_R0ENext4
  ldy R32_ehp+4
@@ -243,7 +245,7 @@ R32_R0ENext3
  ldx #4
  jmp R32_R0EFound
 R32_R0ENext4
- cpx #7
+ cpx #6
  bcc R32_R0CheckItems
  cmp R32_enemy+5
  bne R32_R0ENext5
@@ -252,6 +254,8 @@ R32_R0ENext4
  ldx #5
  jmp R32_R0EFound
 R32_R0ENext5
+ cpx #7
+ bcc R32_R0CheckItems
  cmp R32_enemy+6
  bne R32_R0ENext6
  ldy R32_ehp+6

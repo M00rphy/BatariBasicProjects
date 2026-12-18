@@ -10,7 +10,7 @@
 | Medkits | 3 per level | `medmask` bits / table of 3 | -- |
 | Free ROM in banks 9-12 | ~10 bytes each | kernel + stubs fill them | keep game code in banks 1-8, 13-16 |
 | ROM | 64K EF only (EF); 16K F6 for standalone | -- | `64kSC` does not fit: it reserves 256 bytes/bank and the ray banks (3,858 bytes) no longer fit |
-| Enemy count 4 or 6 | one enemy untargetable | kernel threshold bug (known, to be fixed) | use 5 or 7 (or other counts) |
+| Enemy count 4 or 6 | (fixed in v0.2) | the ray banks only checked enemy slots 3-4 when a level had 5+ enemies and 5-6 when it had 7 | none needed; verified with a 4-enemy level |
 | Enemy look | fixed by level/slot (enemy0/1/2) | CRIPTA legacy in the kernel | not yet data-driven |
 | Callback | runs once per sweep; stack 8 bytes | design | keep it short and shallow |
 | `playercolors` kernel option | steals missile0 (shots freeze) | the kernel uses missile0x/y as scratch | drop `playercolors` in the bB part |

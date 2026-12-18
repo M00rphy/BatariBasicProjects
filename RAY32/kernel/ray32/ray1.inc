@@ -224,7 +224,7 @@ R1ENext1
  jmp R1EFound
 R1ENext2
  ldx stagecount
- cpx #5
+ cpx #4
  bcc R1CheckItems
  cmp enemy+3
  bne R1ENext3
@@ -233,6 +233,8 @@ R1ENext2
  ldx #3
  jmp R1EFound
 R1ENext3
+ cpx #5
+ bcc R1CheckItems
  cmp enemy+4
  bne R1ENext4
  ldy ehp+4
@@ -240,7 +242,7 @@ R1ENext3
  ldx #4
  jmp R1EFound
 R1ENext4
- cpx #7
+ cpx #6
  bcc R1CheckItems
  cmp enemy+5
  bne R1ENext5
@@ -249,6 +251,8 @@ R1ENext4
  ldx #5
  jmp R1EFound
 R1ENext5
+ cpx #7
+ bcc R1CheckItems
  cmp enemy+6
  bne R1ENext6
  ldy ehp+6
