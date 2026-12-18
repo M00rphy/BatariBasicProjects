@@ -59,3 +59,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - PAL support: `r32 region pal` / `--pal` (312-line frames, translated colours via tools/palette.py, music rescaled to 50 fps); `--pal` for make_title and png2title; docs/PAL.md.
 - tests/run_all.py: one command for every check; tests/emu (headless 64K EF emulator harness + cripta_3d game test, NTSC and PAL); docs/TESTING.md; docs on DPC+/multisprite compatibility.
 - ray32.py finds batari Basic without VS Code: `--bb`, `bB`, `.toolchain/bb-*` (new `bash setup.sh --toolchain-only`), then Atari Dev Studio; clearer error message.
+- Portability: UTF-8/LF I/O everywhere, `tools/install_toolchain.py` and `tests/emu/get_javatari.py` (pure Python, replace the bash scripts for RAY32), Stella/Wasmtime/Chrome lookup on Windows and macOS, portability check in run_all. Only run on Linux so far.

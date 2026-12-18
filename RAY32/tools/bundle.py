@@ -7,6 +7,10 @@ variable header and the optional user assets (raydata*.inc, radar.inc,
 gamedata.inc, sprites.inc) stay external includes.
 """
 import re, sys, pathlib
+
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
 root = pathlib.Path(__file__).resolve().parent.parent
 kernel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "kernel"
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / "dist" / "single"
@@ -15,7 +19,7 @@ inc = re.compile(r'^\s*include\s+"(ray32/[^"]+)"\s*$')
 def inline(path, depth=0):
     if depth > 8:
         raise SystemExit("include nesting too deep: " + str(path))
-    text = (kernel / path).read_text()
+    text = (kernel / path).read_text(encoding="utf-8")
     res = []
     for line in text.splitlines():
         m = inc.match(line)
@@ -35,13 +39,13 @@ if re.search(r'include\s+"ray32/', asm):
 
 def emit(folder):
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "ray32.asm").write_text(asm)
-    (folder / "ray32.inc").write_text("ray32.asm\n")
+    _w((folder / "ray32.asm"), asm)
+    _w((folder / "ray32.inc"), "ray32.asm\n")
     print("wrote", folder / "ray32.asm", len(asm), "bytes")
 
 emit(out)
 # The SDK folder is ready to open in Atari Dev Studio: starter + readme beside the kernel.
-(out / "ray32_starter.bas").write_text((kernel / "ray32_starter.bas").read_text())
-(out / "README.md").write_text((kernel / "README.md").read_text())
+_w((out / "ray32_starter.bas"), (kernel / "ray32_starter.bas").read_text(encoding="utf-8"))
+_w((out / "README.md"), (kernel / "README.md").read_text(encoding="utf-8"))
 # Reference game: same flat two-file layout, no subfolders.
 emit(root / "examples" / "cripta")

@@ -22,6 +22,10 @@ Needs Pillow (pip install pillow).
 """
 import re, sys
 from pathlib import Path
+
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 NTSC = [  # Atari 2600 NTSC colours as 0xRRGGBB, index = TIA colour byte >> 1 (hue*8 + luminance/2)
@@ -57,7 +61,7 @@ WIDTH = {"48x1": 48, "48x2": 48, "96x2": 96}
 # ---------------- decode: image file -> PNG ----------------
 def decode(asm, out):
     from PIL import Image
-    text = Path(asm).read_text()
+    text = Path(asm).read_text(encoding="utf-8")
     m = re.search(r"bmp_(\w+?)_window\s*=\s*(\d+)", text)
     if not m: die("not a titlescreen image file")
     tag, window = m[1], int(m[2])
@@ -210,7 +214,7 @@ def main():
     out = Path(opt.get("--out", "."))
     out.mkdir(parents=True, exist_ok=True)
     dest = out / f"{kernel}_{slot}_image.asm"
-    dest.write_text(encode(rows, kernel, slot, color, bg, WIDTH[kernel]))
+    _w(dest, encode(rows, kernel, slot, color, bg, WIDTH[kernel]))
     print(f"png2title: wrote {dest} ({len(rows)} lines).\n  In titlescreen_layout.asm list:  draw_{kernel}_{slot}   (and  draw_space N  between pictures)")
 
 if __name__ == "__main__":

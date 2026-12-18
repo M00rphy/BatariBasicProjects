@@ -3,7 +3,7 @@
 // Needs google-chrome on the PATH and Node 22+ (built-in WebSocket).
 const {spawn}=require('child_process'),fs=require('fs');
 const PORT=9333,PROFILE=require('os').tmpdir()+'/r32_chrome_test_'+process.pid;
-const ch=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-gpu',`--remote-debugging-port=${PORT}`,`--user-data-dir=${PROFILE}`,'--window-size=1300,950','about:blank'],{stdio:'ignore'});
+const ch=spawn(process.env.CHROME||'google-chrome',['--headless=new','--no-sandbox','--disable-gpu',`--remote-debugging-port=${PORT}`,`--user-data-dir=${PROFILE}`,'--window-size=1300,950','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   let tabs;for(let i=0;i<50;i++){try{tabs=await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();if(tabs.length)break}catch(e){}await sleep(200)}
@@ -14,7 +14,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const mouse=async(type,x,y,btn='left')=>send('Input.dispatchMouseEvent',{type,x,y,button:btn,buttons:type==='mouseReleased'?0:1,clickCount:1});
   const click=async(x,y)=>{await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y)};
   const center=async sel=>JSON.parse(await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2,r.left,r.top])})()`));
-  await send('Page.enable');await send('Page.navigate',{url:'file://'+process.argv[2]});await sleep(800);
+  await send('Page.enable');await send('Page.navigate',{url:require('url').pathToFileURL(process.argv[2]).href});await sleep(800);
   const log=[];const T=(n,ok,extra='')=>{log.push((ok?'PASS ':'FAIL ')+n+(extra?'  '+extra:''));};
   const geo=async()=>center('#roll');
   const cellXY=async(step,pitch)=>{const g=await geo();const LEFT=44,CW=22,RH=12,HIGH=96;return [g[2]+LEFT+step*CW+6,g[3]+(HIGH-pitch)*RH+6]};

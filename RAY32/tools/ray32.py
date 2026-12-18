@@ -11,6 +11,10 @@ The bB compiler and libraries are never touched: this only generates the files t
 import glob, os, re, shutil, subprocess, sys
 from pathlib import Path
 
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
+
 HERE = Path(__file__).resolve().parent
 KERNEL = HERE.parent / "kernel" / "ray32"
 
@@ -19,7 +23,7 @@ def fail(msg, line=None):
 
 # ---------- default sprite pages (used for anything the game does not redefine) ----------
 def default_pages():
-    t = (KERNEL / "defaults" / "sprites.inc").read_text()
+    t = (KERNEL / "defaults" / "sprites.inc").read_text(encoding="utf-8")
     pages = {}
     for pg in re.split(r"\n align 256\n", "\n" + t)[1:]:
         lines = pg.strip().splitlines()
@@ -174,9 +178,9 @@ def make_music3d(out):
     f = SRC_DIR / MUSIC3D["file"]
     if not f.exists(): fail(f"music file not found: {f}", MUSIC3D["line"])
     fps = 50 if REGION["name"] == "pal" else 60
-    song = r32music.song_from_midi(f, fps=fps) if f.suffix.lower() in (".mid", ".midi") else r32music.parse_text(f.read_text(), fps)
+    song = r32music.song_from_midi(f, fps=fps) if f.suffix.lower() in (".mid", ".midi") else r32music.parse_text(f.read_text(encoding="utf-8"), fps)
     g = r32music.compile_grid(song, MUSIC3D["step"])
-    (out / "ray32_music.asm").write_text(r32music.grid_asm(g))
+    _w((out / "ray32_music.asm"), r32music.grid_asm(g))
     print(f"ray32: music3d: {g['n']} steps of {g['step']} frames = {g['n'] * g['step'] / g['fps']:.1f} s, {2 * g['n']} bytes of data" + (f", {len(g['bad'])} notes out of tune" if g["bad"] else ""))
 
 def make_music(name, path, opts, line):
@@ -188,7 +192,7 @@ def make_music(name, path, opts, line):
     var = opts[opts.index("var") + 1] if "var" in opts else "a"
     fps = 50 if REGION["name"] == "pal" else 60
     if f.suffix.lower() in (".mid", ".midi"): song = r32music.song_from_midi(f, fps=fps)
-    else: song = r32music.parse_text(f.read_text(), fps)
+    else: song = r32music.parse_text(f.read_text(encoding="utf-8"), fps)
     events, rep = r32music.compile_song(song)
     if not events: fail("the song is empty", line)
     code = r32music.bb_code(events, name, var, "mono" in opts or not song.notes[1], "noloop" not in opts, "data" in opts, song.fps)
@@ -284,15 +288,40 @@ def find_bb():
     for c in cands:
         if c and (Path(c) / script).exists():
             return Path(c)
-    fail("batari Basic not found. Easiest: run  bash setup.sh --toolchain-only  (downloads the pinned compiler into .toolchain/),\n"
+    fail("batari Basic not found. Easiest: run  python3 tools/install_toolchain.py  (downloads the pinned compiler into .toolchain/),\n"
          "       or pass --bb FOLDER, or set the environment variable bB to a folder that contains " + script + " (see docs/GETTING_STARTED.md).")
+
+def find_wasmtime_dir():
+    """The compiler runs on Wasmtime. Return a folder to add to PATH when it is installed but not on PATH (its installers put it there)."""
+    if shutil.which("wasmtime"): return None
+    home = Path.home()
+    for d in [HERE.parent / ".toolchain" / "wasmtime", home / ".wasmtime" / "bin", home / ".cargo" / "bin",
+              Path(os.environ.get("LOCALAPPDATA", "")) / "wasmtime" / "bin", Path("C:/Program Files/Wasmtime/bin"), Path("/usr/local/bin"), Path("/opt/homebrew/bin")]:   # portability-ok: candidate folders, each one checked for existence
+        if (d / ("wasmtime.exe" if os.name == "nt" else "wasmtime")).exists(): return d
+    return None
+
+def find_stella():
+    st = shutil.which("stella") or shutil.which("Stella")
+    if st: return [st]
+    for c in (Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Stella" / "Stella.exe",
+              Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Stella" / "Stella.exe",
+              Path.home() / "AppData" / "Local" / "Programs" / "Stella" / "Stella.exe"):
+        if c.exists(): return [str(c)]
+    if sys.platform == "darwin" and (Path("/Applications/Stella.app").exists() or (Path.home() / "Applications" / "Stella.app").exists()):
+        return ["open", "-a", "Stella"]
+    return None
 
 def build(out, run):
     bb = find_bb()
     script = bb / ("2600basic.bat" if os.name == "nt" else "2600basic.sh")
     cmd = [str(script), "game.bas"] if os.name == "nt" else ["sh", str(script), "game.bas"]
     env = dict(os.environ, bB=str(bb))
-    r = subprocess.run(cmd, cwd=out, env=env, capture_output=True, text=True)
+    wd = find_wasmtime_dir()
+    if wd: env["PATH"] = str(wd) + os.pathsep + env.get("PATH", "")
+    elif not shutil.which("wasmtime") and "dasm.wasm" in " ".join(p.name for p in bb.iterdir()):
+        fail("Wasmtime (the program that runs the compiler) was not found.\n"
+             "       Linux/macOS: curl https://wasmtime.dev/install.sh -sSf | bash      Windows: winget install BytecodeAlliance.Wasmtime  (or the MSI from https://wasmtime.dev)")
+    r = subprocess.run(cmd, cwd=out, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     log = r.stdout + r.stderr
     rom = out / "game.bas.bin"
     if not rom.exists() or "Fatal assembly error" in log or "Compilation failed" in log:
@@ -303,9 +332,9 @@ def build(out, run):
     print(f"ray32: compiled {rom} ({rom.stat().st_size} bytes)")
     if len(free) >= 3: print(f"ray32: your game logic (bank 11) has about {int(free[2], 16)} bytes free")
     if run:
-        st = shutil.which("stella")
-        if st: subprocess.Popen([st, str(rom)])
-        else: print("ray32: Stella not found on PATH; open the ROM manually")
+        st = find_stella()
+        if st: subprocess.Popen(st + [str(rom)])
+        else: print("ray32: Stella not found; open " + str(rom) + " in your emulator (https://stella-emu.github.io)")
 
 def new_project(args):
     dest = Path(args[1]) if len(args) > 1 and not args[1].startswith("-") else Path("mygame")
@@ -325,7 +354,7 @@ def main():
     if args[0] == "new": return new_project(args)
     src = Path(args[0]); SRC_DIR = src.resolve().parent; out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
     out.mkdir(parents=True, exist_ok=True)
-    text = src.read_text()
+    text = src.read_text(encoding="utf-8")
     rm = re.search(r"(?mi)^\s*r32\s+region\s+(ntsc|pal)\b", text)      # known before parsing: music and colours depend on it
     if rm: REGION["name"] = rm.group(1).lower()
     if "--pal" in args: REGION["name"] = "pal"
@@ -333,7 +362,7 @@ def main():
     if not levels: fail("no 'r32 level' blocks found")
     if logic is None: logic = "default"
     if logic == "default":
-        logic = (HERE / "templates" / "logic_default.bas").read_text().replace("@LAST@", str(len(levels) - 1))
+        logic = (HERE / "templates" / "logic_default.bas").read_text(encoding="utf-8").replace("@LAST@", str(len(levels) - 1))
     user_code = "\n".join(user).strip("\n")
     if "set romsize" not in user_code: user_code = " set romsize 64k\n" + user_code
     if REGION["name"] == "pal" and "set tv" not in user_code: user_code = " set tv pal\n" + user_code
@@ -356,7 +385,7 @@ def main():
         " asm", " include \"ray32_b2.asm\"", "end",
         " bank 12", "R32Start", *start,
         " asm", " include \"ray32_b3.asm\"", "end", ""]
-    (out / "game.bas").write_text("\n".join(gen))
+    _w((out / "game.bas"), "\n".join(gen))
     env = dict(os.environ, R32_REGION=REGION["name"])
     subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL, env=env)
     print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels).")

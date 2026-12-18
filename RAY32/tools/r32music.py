@@ -28,6 +28,10 @@ frequency value with the smallest error and reports the notes that are noticeabl
 import math, re, struct, sys, wave
 from pathlib import Path
 
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
+
 # ---- TIA tones: AUDC value -> (name, divider);  frequency = 31440 / divider / (AUDF + 1) ----
 TONES = {4: ("Pure", 2), 12: ("Pure lower", 6), 1: ("Buzzy", 15), 6: ("Pure buzzy", 31), 7: ("Reedy", 31), 14: ("Electronic", 93)}
 BASE = 31440.0
@@ -480,15 +484,15 @@ def main():
                            float(opt.get("--tempo-scale", 1.0)), fps, "--info" in opt,
                            note_number(opt["--split"]) if "--split" in opt else None, float(opt.get("--start", 0)), float(opt["--end"]) if "--end" in opt else None)
     else:
-        s = parse_text(src.read_text()); s.fps = fps if "--pal" in opt else s.fps
+        s = parse_text(src.read_text(encoding="utf-8")); s.fps = fps if "--pal" in opt else s.fps
     if "--to-text" in opt:
-        dest = src.with_suffix(".r32m"); dest.write_text(to_text(s)); print(f"r32music: wrote {dest}"); return
+        dest = src.with_suffix(".r32m"); _w(dest, to_text(s)); print(f"r32music: wrote {dest}"); return
     events, rep = compile_song(s, None, "--no-shift" not in opt)
     if not events: die("the song is empty")
     mono = "--mono" in opt or not s.notes[1]
     name = opt.get("--name", re.sub(r"\W", "", src.stem).capitalize() or "Music")
     code = bb_code(events, name, opt.get("--var", "a"), mono, "--no-loop" not in opt, "--data" in opt, s.fps)
-    dest = src.with_suffix(".music.bas"); dest.write_text(code)
+    dest = src.with_suffix(".music.bas"); _w(dest, code)
     secs = sum(d for d, _ in events) / s.fps
     print(f"r32music: wrote {dest}: {len(events)} steps, {len(code)} chars of source, {secs:.1f} s, "
           f"{sum((3 if mono else 6) + 1 for _ in events) + 1} bytes of data")

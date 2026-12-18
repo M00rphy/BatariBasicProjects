@@ -9,14 +9,17 @@ Prefer a step-by-step guide from an empty folder? Read [TUTORIAL.md](TUTORIAL.md
 
 ### Installing batari Basic
 `tools/ray32.py` looks for the compiler in this order: `--bb FOLDER`, the `bB` environment variable, the project's own
-`.toolchain/bb-*` folder, and the Atari Dev Studio extension of VS Code. The simplest way, on Linux and macOS:
+`.toolchain/bb-*` folder, and the Atari Dev Studio extension of VS Code. To install the pinned batari Basic 1.9 (+DASM) in
+`.toolchain/` (same command on Windows, macOS and Linux; pure Python, no bash/curl/tar needed, SHA-256 checked):
 ```
-bash setup.sh --toolchain-only      # downloads the pinned batari Basic 1.9 (+DASM) into .toolchain/, checks its SHA-256
+python3 tools/install_toolchain.py          (Windows: py tools\install_toolchain.py)
 ```
-The compiler runs on [Wasmtime](https://wasmtime.dev): `curl https://wasmtime.dev/install.sh -sSf | bash` if you do not have it.
-On Windows, unpack the batari Basic 1.9 WASM release (the same archive `setup.sh` downloads, see the URL in it) into a folder,
-install Wasmtime, and pass `--bb` with that folder (or set `bB`); `ray32.py` then uses its `2600basic.bat`. (The Windows path is
-written from the compiler's scripts and has not been run on Windows.)
+The compiler runs on [Wasmtime](https://wasmtime.dev): Linux/macOS `curl https://wasmtime.dev/install.sh -sSf | bash`,
+Windows `winget install BytecodeAlliance.Wasmtime`. `ray32.py` also finds Wasmtime in its usual install folders when it is not on PATH.
+`--run` opens the ROM in Stella (found on PATH, in Program Files on Windows, or in /Applications on macOS); any other emulator works by opening `game.bas.bin`.
+
+**Windows and macOS:** all tools are Python 3 / Node / HTML with no OS-specific calls (files are read and written as UTF-8 with LF;
+`tests/portability_check.py` enforces it). They have only been *run* on Linux so far: if something fails on your system, please report it.
 If you already use Atari Dev Studio nothing needs to be installed: it is found automatically.
 
 ## 1. Look at the demo

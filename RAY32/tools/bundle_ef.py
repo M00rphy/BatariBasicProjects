@@ -16,6 +16,10 @@ labels or dim aliases. The bank-switch stubs sit at $1F90 of every bank (below
 bB's own stub at $1FBC) and hotspots are the EF ones ($1FE0 + bank - 1).
 """
 import os, re, sys, pathlib
+
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 root = pathlib.Path(__file__).resolve().parent.parent
 kernel = root / "kernel"
@@ -25,7 +29,7 @@ hot = [0x1FE0 + first - 1 + i for i in range(4)]
 inc = re.compile(r'^\s*include\s+"(ray32/[^"]+)"\s*$')
 
 def read(rel):
-    return (kernel / rel).read_text()
+    return (kernel / rel).read_text(encoding="utf-8")
 
 def inline(rel, depth=0):
     res = []
@@ -309,8 +313,8 @@ R32_NM SET R32_NM+1
 common += f"\nR32_Ray0Call = ${STUB_AT:04X}\nR32_Ray1Call = ${STUB_AT+6:04X}\nR32_GameCall = ${STUB_AT+12:04X}\n"
 common += f"R32_MainReturn = ${STUB_AT+18:04X}\nR32_ResetCall = ${STUB_AT+22:04X}\nR32_RadarCall = ${STUB_AT+28:04X}\n"
 out.mkdir(parents=True, exist_ok=True)
-(out / "ray32_common.asm").write_text(common)
+_w((out / "ray32_common.asm"), common)
 for i, key in enumerate(("b0", "b1", "b2", "b3")):
-    (out / f"ray32_{key}.asm").write_text(files[key])
+    _w((out / f"ray32_{key}.asm"), files[key])
     print("wrote", out / f"ray32_{key}.asm", len(files[key]), "bytes")
 print("wrote", out / "ray32_common.asm")

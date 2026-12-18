@@ -12,6 +12,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ray32 import FONT
 
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
+
 H = 32
 def column(ch, hscale=2, vscale=4):
     glyph = FONT[ch]
@@ -46,8 +50,8 @@ def main():
     if len(a) < 2 or "-h" in sys.argv: sys.exit(__doc__)
     folder = Path(a[0])
     opts = {sys.argv[i]: sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i].startswith("--")}
-    (folder / "48x1_1_image.asm").write_text(image(1, a[1], opts.get("--color", "34")))
-    if len(a) > 2: (folder / "48x1_2_image.asm").write_text(image(2, a[2], opts.get("--color2", "0e")))
+    _w((folder / "48x1_1_image.asm"), image(1, a[1], opts.get("--color", "34")))
+    if len(a) > 2: _w((folder / "48x1_2_image.asm"), image(2, a[2], opts.get("--color2", "0e")))
     print(f"make_title: wrote images in {folder}")
 if __name__ == "__main__":
     main()

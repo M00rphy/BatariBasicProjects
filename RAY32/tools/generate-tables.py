@@ -2,8 +2,12 @@
 """Regenerate RAY32 map, DDA and radar tables from an editable project JSON."""
 from pathlib import Path
 import math, json, sys
+
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS (Windows would otherwise use cp1252 and CRLF)"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
 P=Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).resolve().parent.parent/'examples/cripta').resolve()
-world=json.loads((P/'original-levels.json').read_text())
+world=json.loads((P/'original-levels.json').read_text(encoding="utf-8"))
 maps=world['maps']
 levels=world['levels']
 assert len(maps)==len(levels)==3, "RAY32 v0.1 profile reserves exactly three stages"
@@ -54,7 +58,7 @@ for bank in range(2):
   emit(prefix+'Med'+str(j),[(int(y)<<4)|int(x) for x,y in l['m']]+[255]*(3-len(l['m'])),o)
  emit(prefix+'MedLo',[],o);o.append(' .byte <'+prefix+'Med0,<'+prefix+'Med1,<'+prefix+'Med2')
  emit(prefix+'MedHi',[],o);o.append(' .byte >'+prefix+'Med0,>'+prefix+'Med1,>'+prefix+'Med2')
- (P/f'raydata{bank}.inc').write_text('\n'.join(o)+'\n')
+ _w((P/f'raydata{bank}.inc'), '\n'.join(o)+'\n')
 o=[]
 for j,m in enumerate(maps):
  emit('GMap'+str(j),[int(m[y][x]) if y<len(m) and x<len(m[y]) else 1 for y in range(16) for x in range(16)],o,True)
@@ -75,7 +79,7 @@ emit('GMoveY',[round(3.5*math.sin(a*math.tau/32)) for a in range(32)],o)
 emit('GRayX',[18+i*4 for i in range(32)],o)
 emit('GKind',[0]*5+[1]*2,o) # overridden by level/slot
 emit('GReverse',[int(f'{i:08b}'[::-1],2) for i in range(256)],o,True)
-(P/'gamedata.inc').write_text('\n'.join(o)+'\n')
+_w((P/'gamedata.inc'), '\n'.join(o)+'\n')
 # Compact original-map windows for the 5×5 local radar. One padded row
 # above and below each map; each entry stores five wall bits in PF1 order.
 o=[]
@@ -93,5 +97,5 @@ for lev,m in enumerate(maps):
 o.append('RadarLo\n .byte <RadarMap0,<RadarMap1,<RadarMap2')
 o.append('RadarHi\n .byte >RadarMap0,>RadarMap1,>RadarMap2')
 emit('RadarRow',[12*y for y in range(16)],o)
-(P/'radar.inc').write_text('\n'.join(o)+'\n')
+_w((P/'radar.inc'), '\n'.join(o)+'\n')
 

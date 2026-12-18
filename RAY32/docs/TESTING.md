@@ -3,13 +3,14 @@
 One command runs everything:
 
 ```
-bash tests/emu/get_javatari.sh     # once: downloads the Javatari emulator core into .toolchain/ (AGPL, so it is fetched, not bundled)
+python3 tests/emu/get_javatari.py  # once: downloads the Javatari emulator core into .toolchain/ (AGPL, so it is fetched, not bundled)
 python3 tests/run_all.py           # --quick skips the browser tests
 ```
 
 | Step | What it checks |
 |---|---|
 | `tests/music_selftest.py` | music text/MIDI parsing, pitch fitting, the 3D step grid |
+| `tests/portability_check.py` | the tools contain nothing that ties them to one operating system (explicit UTF-8, no shell commands, no Unix paths) |
 | `tests/pal_selftest.py` | NTSC to PAL colour translation; the NTSC and PAL builds both produce a 64K ROM and differ |
 | `tests/emu/cripta_test.cjs` (NTSC and PAL) | builds `prototype/cripta_3d` and plays it in a headless emulator: title in bank 1, FIRE starts the 3D (bank 11), every frame is 262 (NTSC) or 312 (PAL) lines, the medkit heals +35 once, the three levels load with 5/6/3 enemies, both end screens draw, a gunshot takes voice 0 and the song gets it back, both music voices play and the song loops |
 | `tests/level_editor_browser_test.cjs`, `tests/music_editor_browser_test.cjs` | drive both HTML editors in headless Chrome with real mouse events (needs Chrome/Chromium and Node 22+) |

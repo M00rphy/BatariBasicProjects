@@ -1,4 +1,4 @@
-// Headless Atari 2600 for the 64K EF ROMs that tools/ray32.py builds (Javatari core, see get_javatari.sh).
+// Headless Atari 2600 for the 64K EF ROMs that tools/ray32.py builds (Javatari core, see get_javatari.py).
 // Env: ROM (required) path to the .bin   SYM (required) path to the .sym   STD=NTSC|PAL   JAVATARI_DIR (optional)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = process.env.JAVATARI_DIR || path.resolve(__dirname, '../../.toolchain/javatari');
@@ -6,7 +6,7 @@ const find = name => { const walk = d => { for (const f of fs.readdirSync(d, { w
 global.jt = {}; global.window = global;
 global.Javatari = { AUDIO_MONITOR_BUFFER_BASE: 5, AUDIO_MONITOR_BUFFER_SIZE: 512, AUDIO_SIGNAL_BUFFER_RATIO: 2, AUDIO_SIGNAL_ADD_FRAMES: 2 };
 for (const f of ['Util', 'ConsoleControls', 'M6502', 'Pia', 'Ram', 'TiaPalettes', 'TiaAudioChannel', 'AudioSignal', 'TiaAudio', 'VideoSignal', 'VideoStandard', 'Tia', 'Bus', 'Cartridge']) {
-  const p = find(f); if (!p) throw new Error('Javatari not found: run tests/emu/get_javatari.sh'); vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: f });
+  const p = find(f); if (!p) throw new Error('Javatari not found: run: python3 tests/emu/get_javatari.py'); vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: f });
 }
 const bytes = fs.readFileSync(process.env.ROM); if (bytes.length !== 65536) throw new Error('expected a 64K ROM');
 let bank = 15; const cart = Object.create(jt.Cartridge.base); cart.powerOn = () => { bank = 15; };
