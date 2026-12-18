@@ -51,3 +51,14 @@
 | **multisprite** | **not verified.** It is a different bB kernel with another RAM map. The toolchain used here could not assemble any multisprite or DPC+ program, not even a standalone one (or the existing `fnaf.bas`: "references to unknown symbols"), so the result of mixing it with RAY32 (it also failed with unknown symbols) says nothing about RAY32. Needs a toolchain that builds multisprite on its own first. |
 Why a bB kernel can in principle coexist: the 3D engine replaces the screen kernel while it runs; your bB code only runs before it (title, intro)
 and in the logic callback. What it cannot do is use the 128 bytes of RAM, which the 3D engine owns (see ARCHITECTURE.md).
+
+## Ray time budget and distant walls
+Rays are cast inside the blanking time (`WorkVBlank`, `WorkOverscan`). A ray checks the timer at every DDA step; when the time is
+nearly gone it must stop. The first version stopped *long* rays by writing a fake "far silhouette" instead, which made the picture
+depend on how much time the frame had left (music tick, sprite set-up, enemy logic): while standing still, the central rays (the
+only ones recast in idle mode) alternated between the real wall and the fake one, so distant walls blinked. Now the ray is simply
+abandoned and recast from scratch on a later call (the old column stays on screen meanwhile). Measured on `cripta_3d` level 1 with
+music: 10 of 408 spot/heading pairs flickered before, none after. Cost: while walking and turning the engine completes sometimes a
+couple of ray sweeps fewer per second (e.g. 12 vs 10 per second in a corridor turn); still 262 lines every frame.
+The main bank (`b3`) has only 16 bytes left with `r32 music3d` (60 without the heading arrows): its sprite tables are `align 256`,
+so adding more than the remaining bytes pushes them a whole page (a 44-byte table once cost 256 bytes). Put new tables at the end of `main.inc`.

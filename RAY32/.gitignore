@@ -14,3 +14,5 @@ includes.bB
 __pycache__/
 .starter-test.*/
 .toolchain/
+*.bas.list.txt
+*.bas.symbol.txt

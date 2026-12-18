@@ -625,6 +625,7 @@ GRadar
  ldx #0
 MRadarLoop
  lda (ptr),y
+ lsr ; map one cell (4 px) to the right: the heading arrow gets pixels 0-15
  sta dx,x
  tya
  clc
@@ -641,7 +642,8 @@ MRadarLoop
  sta cell
  lda #0
  sta height
- ; The white adjacent cell is a simple cardinal facing indicator.
+ ; Heading for the arrow drawn beside the map (main loop reads it from `row`):
+ ; 11 bytes per heading in RadarArrow, order east, south, west, north.
  lda angle
  clc
  adc #4
@@ -649,14 +651,15 @@ MRadarLoop
  lsr
  lsr
  lsr
- beq MRadarEast
- cmp #1
- beq MRadarSouth
- cmp #2
- beq MRadarWest
- lda dy
- ora #$20
- sta dy
+ sta tmp
+ asl
+ asl
+ asl
+ clc
+ adc tmp
+ adc tmp
+ adc tmp
+ sta row
  jmp MainReturn
 MRadarEast
  lda stepx

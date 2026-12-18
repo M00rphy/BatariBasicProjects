@@ -180,6 +180,14 @@ R32_MWeapon
  lda #>R32_TorchColorFlash
  sta R32_ptr+1
 R32_MWeaponNormal
+ ; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
+ lda R32_row
+ clc
+ adc #<R32_RadarArrow
+ sta R32_ptr2
+ lda #>R32_RadarArrow
+ adc #0
+ sta R32_ptr2+1
  ldy #0
 R32_MWeaponRow
  ldx R32_TorchRadarRow,y
@@ -189,7 +197,7 @@ R32_MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (R32_ptr2),y
  sta PF0
  lda R32_dx,x
  sta PF1
@@ -197,8 +205,6 @@ R32_MWeaponRow
  sta PF2
  lda (R32_ptr),y
  sta COLUPF
- nop
- nop
  lda R32_TorchR,y
  sta PF0
  lda #0
@@ -209,7 +215,7 @@ R32_MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (R32_ptr2),y
  sta PF0
  lda R32_dx,x
  sta PF1
@@ -217,8 +223,6 @@ R32_MWeaponRow
  sta PF2
  lda (R32_ptr),y
  sta COLUPF
- nop
- nop
  lda R32_TorchR,y
  sta PF0
  lda #0
@@ -389,7 +393,7 @@ R32_MSPositions
  lda R32_s1x
  ldx #1
  jsr R32_Position
- lda #24
+ lda #28 ; player marker: centre cell of the minimap (map starts at pixel 20)
  ldx #2
  jsr R32_Position
  lda R32_status
@@ -722,6 +726,15 @@ R32_SpriteMedNear
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  endif
+ ; Heading arrows (kept after the page-aligned sprite tables, so they use the bank's spare bytes instead of pushing a page).
+ ; 4x5 cells on PF0 (bit 4..7 = pixels 0-3, 4-7, 8-11, 12-15); the map starts at pixel 20, so a gap separates them.
+ ; 11 bytes per heading (E, S, W, N): the 11 double-scanline entries of the weapon strip, two per cell row.
+ ; (A page crossing costs one cycle on some lines; the two nops removed from each line leave room for it.)
+R32_RadarArrow
+ .byte $40,$40,$c0,$c0,$f0,$f0,$c0,$c0,$40,$40,0 ; east
+ .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south
+ .byte $20,$20,$30,$30,$f0,$f0,$30,$30,$20,$20,0 ; west
+ .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,$60,0 ; north
  ifconst R32_MUSIC
  include "ray32_music.asm"
  endif

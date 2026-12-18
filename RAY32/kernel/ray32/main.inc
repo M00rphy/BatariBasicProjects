@@ -167,6 +167,14 @@ MWeapon
  lda #>TorchColorFlash
  sta ptr+1
 MWeaponNormal
+ ; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
+ lda row
+ clc
+ adc #<RadarArrow
+ sta ptr2
+ lda #>RadarArrow
+ adc #0
+ sta ptr2+1
  ldy #0
 MWeaponRow
  ldx TorchRadarRow,y
@@ -176,7 +184,7 @@ MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
@@ -184,8 +192,6 @@ MWeaponRow
  sta PF2
  lda (ptr),y
  sta COLUPF
- nop
- nop
  lda TorchR,y
  sta PF0
  lda #0
@@ -196,7 +202,7 @@ MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
@@ -204,8 +210,6 @@ MWeaponRow
  sta PF2
  lda (ptr),y
  sta COLUPF
- nop
- nop
  lda TorchR,y
  sta PF0
  lda #0
@@ -372,7 +376,7 @@ MSPositions
  lda s1x
  ldx #1
  jsr Position
- lda #24
+ lda #28 ; player marker: centre cell of the minimap (map starts at pixel 20)
  ldx #2
  jsr Position
  lda status
@@ -547,3 +551,12 @@ TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
  else
  include "ray32/defaults/sprites.inc"
  endif
+ ; Heading arrows (kept after the page-aligned sprite tables, so they use the bank's spare bytes instead of pushing a page).
+ ; 4x5 cells on PF0 (bit 4..7 = pixels 0-3, 4-7, 8-11, 12-15); the map starts at pixel 20, so a gap separates them.
+ ; 11 bytes per heading (E, S, W, N): the 11 double-scanline entries of the weapon strip, two per cell row.
+ ; (A page crossing costs one cycle on some lines; the two nops removed from each line leave room for it.)
+RadarArrow
+ .byte $40,$40,$c0,$c0,$f0,$f0,$c0,$c0,$40,$40,0 ; east
+ .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south
+ .byte $20,$20,$30,$30,$f0,$f0,$30,$30,$20,$20,0 ; west
+ .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,$60,0 ; north

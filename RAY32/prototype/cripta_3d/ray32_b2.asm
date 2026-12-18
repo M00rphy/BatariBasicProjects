@@ -640,6 +640,7 @@ R32_GRadar
  ldx #0
 R32_MRadarLoop
  lda (R32_ptr),y
+ lsr ; map one cell (4 px) to the right: the heading arrow gets pixels 0-15
  sta R32_dx,x
  tya
  clc
@@ -656,7 +657,8 @@ R32_MRadarLoop
  sta R32_cell
  lda #0
  sta R32_height
- ; The white adjacent cell is a simple cardinal facing indicator.
+ ; Heading for the arrow drawn beside the map (main loop reads it from `row`):
+ ; 11 bytes per heading in RadarArrow, order east, south, west, north.
  lda R32_angle
  clc
  adc #4
@@ -664,14 +666,15 @@ R32_MRadarLoop
  lsr
  lsr
  lsr
- beq R32_MRadarEast
- cmp #1
- beq R32_MRadarSouth
- cmp #2
- beq R32_MRadarWest
- lda R32_dy
- ora #$20
- sta R32_dy
+ sta R32_tmp
+ asl
+ asl
+ asl
+ clc
+ adc R32_tmp
+ adc R32_tmp
+ adc R32_tmp
+ sta R32_row
  jmp R32_MainReturn
 R32_MRadarEast
  lda R32_stepx

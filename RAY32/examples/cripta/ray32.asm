@@ -237,15 +237,9 @@ R0Step
  bcs R0BudgetOK
  cmp #7
  bcc R0AbortNear
- ; If the blanking deadline approaches beyond four tiles, use the last
- ; quantized far silhouette rather than risk overrunning a frame.
- lda hit
- cmp #24
- bcc R0AbortNear
- lda #60
- sta hit
- ldx #0
- jmp R0Wall
+ ; Out of time: give the ray up and recast it later from scratch. (An earlier version
+ ; substituted a fake far wall here; the result then depended on how much time the
+ ; frame happened to have left, so distant walls flickered while standing still.)
 R0AbortNear
  jmp MainReturn
 R0BudgetOK
@@ -904,15 +898,9 @@ R1Step
  bcs R1BudgetOK
  cmp #7
  bcc R1AbortNear
- ; If the blanking deadline approaches beyond four tiles, use the last
- ; quantized far silhouette rather than risk overrunning a frame.
- lda hit
- cmp #24
- bcc R1AbortNear
- lda #60
- sta hit
- ldx #0
- jmp R1Wall
+ ; Out of time: give the ray up and recast it later from scratch. (An earlier version
+ ; substituted a fake far wall here; the result then depended on how much time the
+ ; frame happened to have left, so distant walls flickered while standing still.)
 R1AbortNear
  jmp MainReturn
 R1BudgetOK
@@ -2070,6 +2058,7 @@ GRadar
  ldx #0
 MRadarLoop
  lda (ptr),y
+ lsr ; map one cell (4 px) to the right: the heading arrow gets pixels 0-15
  sta dx,x
  tya
  clc
@@ -2086,7 +2075,8 @@ MRadarLoop
  sta cell
  lda #0
  sta height
- ; The white adjacent cell is a simple cardinal facing indicator.
+ ; Heading for the arrow drawn beside the map (main loop reads it from `row`):
+ ; 11 bytes per heading in RadarArrow, order east, south, west, north.
  lda angle
  clc
  adc #4
@@ -2094,14 +2084,15 @@ MRadarLoop
  lsr
  lsr
  lsr
- beq MRadarEast
- cmp #1
- beq MRadarSouth
- cmp #2
- beq MRadarWest
- lda dy
- ora #$20
- sta dy
+ sta tmp
+ asl
+ asl
+ asl
+ clc
+ adc tmp
+ adc tmp
+ adc tmp
+ sta row
  jmp MainReturn
 MRadarEast
  lda stepx
@@ -2479,6 +2470,14 @@ MWeapon
  lda #>TorchColorFlash
  sta ptr+1
 MWeaponNormal
+ ; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
+ lda row
+ clc
+ adc #<RadarArrow
+ sta ptr2
+ lda #>RadarArrow
+ adc #0
+ sta ptr2+1
  ldy #0
 MWeaponRow
  ldx TorchRadarRow,y
@@ -2488,7 +2487,7 @@ MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
@@ -2496,8 +2495,6 @@ MWeaponRow
  sta PF2
  lda (ptr),y
  sta COLUPF
- nop
- nop
  lda TorchR,y
  sta PF0
  lda #0
@@ -2508,7 +2505,7 @@ MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
- lda #0
+ lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
@@ -2516,8 +2513,6 @@ MWeaponRow
  sta PF2
  lda (ptr),y
  sta COLUPF
- nop
- nop
  lda TorchR,y
  sta PF0
  lda #0
@@ -2684,7 +2679,7 @@ MSPositions
  lda s1x
  ldx #1
  jsr Position
- lda #24
+ lda #28 ; player marker: centre cell of the minimap (map starts at pixel 20)
  ldx #2
  jsr Position
  lda status
@@ -3002,6 +2997,15 @@ SpriteMedNear
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
  endif
+ ; Heading arrows (kept after the page-aligned sprite tables, so they use the bank's spare bytes instead of pushing a page).
+ ; 4x5 cells on PF0 (bit 4..7 = pixels 0-3, 4-7, 8-11, 12-15); the map starts at pixel 20, so a gap separates them.
+ ; 11 bytes per heading (E, S, W, N): the 11 double-scanline entries of the weapon strip, two per cell row.
+ ; (A page crossing costs one cycle on some lines; the two nops removed from each line leave room for it.)
+RadarArrow
+ .byte $40,$40,$c0,$c0,$f0,$f0,$c0,$c0,$40,$40,0 ; east
+ .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south
+ .byte $20,$20,$30,$30,$f0,$f0,$30,$30,$20,$20,0 ; west
+ .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,$60,0 ; north
  echo "Bank 3 bytes used: ", [*- $f000]d
  if * > $ffc0
   ERR

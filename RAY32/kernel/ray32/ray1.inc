@@ -126,15 +126,9 @@ R1Step
  bcs R1BudgetOK
  cmp #7
  bcc R1AbortNear
- ; If the blanking deadline approaches beyond four tiles, use the last
- ; quantized far silhouette rather than risk overrunning a frame.
- lda hit
- cmp #24
- bcc R1AbortNear
- lda #60
- sta hit
- ldx #0
- jmp R1Wall
+ ; Out of time: give the ray up and recast it later from scratch. (An earlier version
+ ; substituted a fake far wall here; the result then depended on how much time the
+ ; frame happened to have left, so distant walls flickered while standing still.)
 R1AbortNear
  jmp MainReturn
 R1BudgetOK
