@@ -13,10 +13,11 @@ A single HTML file (no install, works offline in any browser) to draw levels and
    blocks (at the place of the first one); the rest of the file (your bB code, `r32 colors`, `r32 text`, `r32 music`, logic) is kept.
    **Copy r32 blocks** copies only the level and sprite blocks, to paste into a file yourself.
 
-Rules it warns about (orange text): the player always starts at cell 1,1 (blue `P`), which must be floor; enemies must stand on
+Rules it warns about (orange text): a floor cell on the map border (rays could leave the map); the player always starts at cell 1,1 (blue `P`), which must be floor; enemies must stand on
 floor; at most 7 enemies per level (6 if the file uses `r32 music3d`) and 3 medkits.
 Wall numbers: `#` is wall type 1, `2` and `3` are the other two wall colours (see `r32 colors`).
 
-Checked: opening `prototype/cripta_3d/game.r32` and saving gives the same file; an edited file (wall + enemy painted) compiles.
+Checked in a real headless Chrome with real mouse events (`tests/level_editor_browser_test.cjs`, 17 steps: drag-painting, tools, hp/look,
+level add/move/delete, resize, sprite pixels, warnings) and by compiling the saved file. Also: opening `prototype/cripta_3d/game.r32` and saving gives the same file; an edited file (wall + enemy painted) compiles.
 Small differences when saving: `look 0` is omitted (it is the default), and a comment placed between two sprite blocks
 ends up after the sprite blocks. Not checked: editing with a touch screen; the editor does not read `r32 text` or colours.

@@ -100,6 +100,8 @@ Stella's audio with this player (the bB player was checked in Stella by recordin
   emulator; the TIA registers (volume, tone, frequency of both voices) were logged every frame: every note starts on the
   right frame, repeated notes are re-struck, the song loops, FIRE silences it, and the title and the 3D frames stay at
   262 lines.
+- The piano-roll editor was driven with real mouse clicks in headless Chrome (`tests/music_editor_browser_test.cjs`, 10 steps: add, remove, replace,
+  both voices, tempo/bars/tone, text round trip, play/stop); the sound itself was not heard.
 - The editor's saved text compiles to the same events as the original song, and adding, removing and replacing notes
   behave as described.
 - The format of the original visualbB music editor (`v,c,f` per voice and a duration per step, 255 as end marker) was

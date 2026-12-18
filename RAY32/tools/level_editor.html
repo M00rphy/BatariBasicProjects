@@ -11,7 +11,7 @@
   input[type=number] { width: 52px; }
   main { display: flex; gap: 18px; padding: 12px; flex-wrap: wrap; }
   canvas { background: #000; image-rendering: pixelated; cursor: crosshair; border: 1px solid #444; }
-  .panel { min-width: 230px; }
+  .panel { width: 250px; flex: none; }
   .tools button { display: block; width: 100%; margin: 2px 0; text-align: left; }
   #info { color: #9ab; margin: 6px 0; min-height: 34px; }
   .warn { color: #ffb44d; }
@@ -133,23 +133,35 @@ function checks() {
   if (lv.meds.length > 3) w.push("more than 3 medkits");
   if (lv.cells[1] && lv.cells[1][1] !== ".") w.push("the player starts at cell 1,1: it must be floor");
   for (const e of lv.enemies) if (lv.cells[e.y]?.[e.x] !== ".") w.push(`enemy ${e.x},${e.y} is not on floor`);
+  let open_ = 0; for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) if ((x === 0 || y === 0 || x === lv.w - 1 || y === lv.h - 1) && lv.cells[y][x] === ".") open_++;
+  if (open_) w.push(`${open_} floor cell(s) on the map border: rays could leave the map, close it with walls`);
   $("info").innerHTML = `${lv.w}x${lv.h} cells, ${lv.enemies.length} enemies, ${lv.meds.length} medkits` + (w.length ? `<div class="warn">${w.join("<br>")}</div>` : "");
   const b = blocks(); $("out").value = b.L + "\n\n" + b.S;
 }
-function paint(ev) {
+function cellOf(ev) {
   const lv = cur(), S = Math.floor(512 / Math.max(lv.w, lv.h)), r = mc.getBoundingClientRect();
-  const x = Math.floor((ev.clientX - r.left) / S), y = Math.floor((ev.clientY - r.top) / S);
+  return { x: Math.floor((ev.clientX - r.left) / S), y: Math.floor((ev.clientY - r.top) / S) };
+}
+function paintCell(x, y) {
+  const lv = cur();
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
   const rm = () => { lv.enemies = lv.enemies.filter(e => !(e.x === x && e.y === y)); lv.meds = lv.meds.filter(m => !(m.x === x && m.y === y)); };
   if (tool === "X") rm();
   else if (tool === "E") { rm(); lv.cells[y][x] = "."; lv.enemies.push({ x, y, hp: Math.max(1, +$("hp").value || 2), look: +$("look").value || 0 }); }
   else if (tool === "M") { rm(); lv.cells[y][x] = "."; lv.meds.push({ x, y }); }
   else { lv.cells[y][x] = tool; if (tool !== ".") rm(); }
-  drawMap();
 }
-let down = false;
-mc.onmousedown = e => { down = true; paint(e); }; mc.onmousemove = e => { if (down && !"EM".includes(tool)) paint(e); };
-window.onmouseup = () => down = false;
+let down = false, last = null;
+function paint(ev) {            // paints the cell under the mouse; when dragging, every cell on the way from the previous one
+  const c = cellOf(ev);
+  if (last) { const n = Math.max(Math.abs(c.x - last.x), Math.abs(c.y - last.y));
+    for (let i = 1; i <= n; i++) paintCell(Math.round(last.x + (c.x - last.x) * i / n), Math.round(last.y + (c.y - last.y) * i / n)); }
+  else paintCell(c.x, c.y);
+  last = c; drawMap();
+}
+mc.onmousedown = e => { down = true; last = null; paint(e); };
+mc.onmousemove = e => { if (down && !"EM".includes(tool)) paint(e); };
+window.onmouseup = () => { down = false; last = null; };
 
 // ---------- sprites ----------
 const sc = $("spr"), sx = sc.getContext("2d");
