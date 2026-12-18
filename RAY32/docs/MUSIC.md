@@ -41,6 +41,14 @@ python3 tools/r32music.py tune.mid --melody 1 --bass 2    choose tracks (numbers
 python3 tools/r32music.py tune.mid --to-text              write tune.r32m to edit by hand or in the editor
 python3 tools/r32music.py tune.mid                        write tune.music.bas
 ```
+To get a **clean loop out of a long MIDI** (the 3D player holds at most ~34 s), cut a window at musical boundaries and, if one
+instrument plays both a riff and a lead, split it by pitch:
+```
+python3 tools/r32music.py e1m1.mid --melody 0 --split E4 --start 4.559 --end 22.99 --to-text
+```
+`--start/--end` are seconds of the file (find phrase boundaries with long notes or `--info`); `--split E4` sends notes below E4 to
+voice 0 and the rest to voice 1. The `cripta_3d` song `music/e1m1.r32m` was made this way from the real E1M1 MIDI (guitar track,
+4 phrases of the riff, lead entering at the end, 18 s at 5 frames per step).
 Useful options: `--voices 1`, `--max-seconds 30`, `--tempo-scale 1.2` (slower > 1), `--pal`, `--no-shift`, `--play preview.wav`.
 
 ## In your game

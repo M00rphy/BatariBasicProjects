@@ -16,7 +16,7 @@ StartGame
 rem title music: written in music/cripta_theme.r32m (a text song or a .mid file works)
 r32 music Theme music/cripta_theme.r32m
 rem music while playing in 3D: the E1M1 approximation (played by the engine itself; max 6 enemies per level)
-r32 music3d music/e1m1_approx.r32m
+r32 music3d music/e1m1.r32m step 5
 
  bank 2
  asm

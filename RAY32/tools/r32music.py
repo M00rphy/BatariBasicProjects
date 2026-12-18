@@ -8,6 +8,8 @@
 
 MIDI options:  --melody 1,2  --bass 3   tracks to use (numbers as printed with --info; default: all, auto split)
                --voices 1|2   --max-seconds 45   --tempo-scale 1.0   --info (list tracks and exit)
+               --start S --end S   use only that window (seconds) of the file, to make a clean loop
+               --split E4   one instrument with a riff and a lead: notes below E4 -> voice 0, from E4 up -> voice 1
 Output options: --name Title   --var q   (variable for the note timer, default 'a')   --pal (50 fps)   --no-loop
                 --data  (use 'data' instead of 'sdata': max 255 bytes, no x/y variables)
                 --no-shift  (do not move voices by octaves to fit the TIA's range)  --mono (one voice only)
@@ -150,7 +152,7 @@ def skyline(notes, top=True):
         else: out.append((a, b, pitch[2]))
     return out
 
-def song_from_midi(path, melody=None, bass=None, voices=2, max_seconds=45.0, tempo_scale=1.0, fps=60, info=False):
+def song_from_midi(path, melody=None, bass=None, voices=2, max_seconds=45.0, tempo_scale=1.0, fps=60, info=False, split=None, start=0.0, end=None):
     tracks, seconds = read_midi(path)
     if info:
         for i, t in enumerate(tracks):
@@ -169,9 +171,18 @@ def song_from_midi(path, melody=None, bass=None, voices=2, max_seconds=45.0, tem
     def to_frames(line):
         out = []
         for a, b, p in line:
-            fa, fb = int(round(seconds(a) / tempo_scale * fps)), int(round(seconds(b) / tempo_scale * fps))
-            if fb - fa >= 2 and fa < max_seconds * fps: out.append((fa, min(fb, int(max_seconds * fps)), p))
+            sa, sb = seconds(a), seconds(b)
+            if sb <= start or (end is not None and sa >= end): continue      # outside the chosen window
+            sa, sb = max(sa, start) - start, (min(sb, end) if end is not None else sb) - start
+            fa, fb = int(round(sa / tempo_scale * fps)), int(round(sb / tempo_scale * fps))
+            if fb - fa >= 1 and fa < max_seconds * fps: out.append((fa, min(fb, int(max_seconds * fps)), p))
         return out
+    if split is not None:      # one instrument carrying a riff and a lead: low notes -> voice 0, high notes -> voice 1
+        notes = [n for n in allm]
+        s.notes[0] = to_frames(skyline([n for n in notes if n[2] < split], True))
+        if voices == 2: s.notes[1] = to_frames(skyline([n for n in notes if n[2] >= split], True))
+        s.tempo = 120.0
+        return s
     # auto split: with several tracks the highest one is the melody and the lowest one the bass;
     # with a single track the melody is the top note and the bass is whatever lies below it
     per_track = [(i, [n for n in t["notes"] if n[4] != 9]) for i, t in enumerate(tracks)]
@@ -462,7 +473,8 @@ def main():
     ints = lambda k: None if k not in opt else {int(x) for x in opt[k].split(",")}
     if src.suffix.lower() in (".mid", ".midi"):
         s = song_from_midi(src, ints("--melody"), ints("--bass"), int(opt.get("--voices", 2)), float(opt.get("--max-seconds", 45)),
-                           float(opt.get("--tempo-scale", 1.0)), fps, "--info" in opt)
+                           float(opt.get("--tempo-scale", 1.0)), fps, "--info" in opt,
+                           note_number(opt["--split"]) if "--split" in opt else None, float(opt.get("--start", 0)), float(opt["--end"]) if "--end" in opt else None)
     else:
         s = parse_text(src.read_text()); s.fps = fps if "--pal" in opt else s.fps
     if "--to-text" in opt:

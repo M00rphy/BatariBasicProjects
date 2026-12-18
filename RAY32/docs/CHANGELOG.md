@@ -53,3 +53,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - png2title.py: `--dither floyd|bayer`, `--contrast`; fixed the colour table (it had red and blue swapped, so automatic colours were wrong); colours now verified in the emulator.
 - Music: `tools/r32music.py` (text or MIDI -> bB), `tools/music_editor.html` (piano roll), `r32 music` directive, CRIPTA title theme; docs/MUSIC.md.
 - `r32 music3d`: song played by the 3D engine itself (2 voices, fixed step grid, mailbox RAM, 6 enemies max); cripta_3d uses E1M1 in the 3D and the CRIPTA theme on the title.
+- r32music: `--start/--end` (window) and `--split` (riff/lead by pitch) for MIDI import; cripta_3d 3D music is now the real E1M1 MIDI (18 s window) instead of the hand-written approximation.
