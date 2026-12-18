@@ -981,15 +981,70 @@ end
  asm
 R32_UserCallback
 end
+ rem Combat: only the centered visible enemy can be hit.
+ if R32_cooldown > 0 then R32_cooldown = R32_cooldown - 1 : goto Q3Move
+ if !joy0fire then goto Q3Move
+ R32_cooldown = 3
+ R32_flash = 3
+ AUDC0 = 8
+ AUDF0 = 5
+ AUDV0 = 8
+ if R32_target = 255 then goto Q3Move
+ if R32_tray < 11 then goto Q3Move
+ if R32_tray >= 21 then goto Q3Move
+ if R32_ehp[R32_target] = 0 then goto Q3Move
+ R32_ehp[R32_target] = R32_ehp[R32_target] - 1
+ if R32_ehp[R32_target] > 0 then goto Q3Move
+ R32_kills = R32_kills + 1
+ R32_s0size = 0
+ if R32_kills <> R32_stagecount then goto Q3Move
+ if R32_level = 2 then goto Q3Victory
+ R32_level = R32_level + 1
+ R32_castMode = 0
+ R32_status = 1
+ goto Q3Finish
+Q3Move
+ rem Turn cache modes: 1 = unchanged; 2/3 = left/right; 0 = recast all.
  R32_castMode = 1
  if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
- if !joy0right then R3DFacing
+ if !joy0right then goto Q3HeadingDone
  R32_angle = R32_angle + 1
- if R32_castMode = 2 then R32_castMode = 1 : goto R3DFacing
+ if R32_castMode = 2 then R32_castMode = 1 : goto Q3HeadingDone
  R32_castMode = 3
-R3DFacing
+Q3HeadingDone
  R32_angle = R32_angle & 31
  gosub R32Move
+ rem Medkit healing: engine detects the pickup; BASIC defines its effect.
+ if R32_health = 100 then goto Q3Chase
+ R32_tmp = R32_medmask
+ gosub R32CollectMed
+ if R32_medmask = R32_tmp then goto Q3Chase
+ R32_health = R32_health + 35
+ if R32_health > 100 then R32_health = 100
+ R32_s1size = 0
+Q3Chase
+ rem Only the nearest visible living enemy attacks or pursues.
+ if R32_target = 255 then goto Q3Finish
+ if R32_ehp[R32_target] = 0 then goto Q3Finish
+ if R32_tdist >= 12 then goto Q3Pursuit
+ if R32_tick & 1 then goto Q3Finish
+ if R32_health < 2 then R32_health = 0 : goto Q3Defeat
+ R32_health = R32_health - 2
+ if R32_health > 0 then goto Q3Finish
+Q3Defeat
+ R32_status = 2
+ goto Q3GameOver
+Q3Pursuit
+ if R32_tick & 7 then goto Q3Finish
+ gosub R32Chase
+ goto Q3Finish
+Q3Victory
+ R32_status = 3
+Q3GameOver
+ R32_s0size = 0
+ R32_s1size = 0
+ AUDV0 = 0
+Q3Finish
  goto R32Yield
  asm
  include "ray32_b2.asm"
