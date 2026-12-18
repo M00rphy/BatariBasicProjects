@@ -1,5 +1,7 @@
 # Getting started (64K EF + ray32.py)
 
+Prefer a step-by-step guide from an empty folder? Read [TUTORIAL.md](TUTORIAL.md).
+
 ## You need
 - Atari Dev Studio (or any batari Basic 1.9 install) and Python 3.8+ (for `tools/ray32.py`, no extra packages).
 - Stella (or any emulator) to run the ROM.

@@ -1,0 +1,130 @@
+# Tutorial: your first RAY32 game, from an empty folder
+
+Every snippet below was built and run in an emulator while writing this page (except where it says *not tested*).
+
+## 0. What you need
+- Python 3.8+, Atari Dev Studio (it ships batari Basic) and, optionally, Stella.
+- A copy of this repository. The only tool you use is `tools/ray32.py`.
+
+## 1. The smallest game (10 lines)
+Make an empty folder, e.g. `mygame/`, and create `game.r32`:
+
+```
+r32 level
+  map
+    ##########
+    #........#
+    #........#
+    ##########
+  end
+  enemy 6,2 hp 2
+end
+```
+`#` is wall, `.` is floor. Cells are numbered from 0: `enemy 6,2` is column 6, row 2. The player starts at cell (1,1).
+
+## 2. Generate the BASIC and build it
+```
+cd mygame
+python3 /path/to/RAY32/tools/ray32.py game.r32 --build --run
+```
+- `ray32.py` reads `game.r32` and writes **`game.bas`** plus **`ray32_common.asm`, `ray32_b0.asm` ... `ray32_b3.asm`**
+  (the engine) next to it. Delete them at any time; they are recreated.
+- `--build` also compiles `game.bas` with the batari Basic inside Atari Dev Studio -> `game.bas.bin` (65,536 bytes).
+- `--run` opens the ROM in Stella (if it is on your PATH). Or open `game.bas.bin` in any emulator.
+- In VS Code with this repository open, **Ctrl+Shift+B** on `game.r32` does the same (*task not tested on a fresh install*).
+
+You can also compile `game.bas` yourself with Atari Dev Studio **F5**; Atari Dev Studio cannot run a `.r32` directly.
+
+The game you get: left/right turn, up/down walk, **fire** shoots, enemies chase and hurt you, medkits heal,
+RESET restarts. Edit only `game.r32`; never `game.bas` (it is overwritten).
+
+## 3. What each generated file is
+| File | Lines (typical) | What it is | Edit? |
+|---|---|---|---|
+| `game.r32` | yours | the game description | **yes** |
+| `game.bas` | ~180-250 | bB source: your own code, the rules, your level/sprite/colour data, and `include`s of the engine | no |
+| `ray32_b0/b1.asm` | ~900 each | ray casting (banks 9 and 10) | no |
+| `ray32_b2.asm` | ~1700 | engine game logic (bank 11) | no |
+| `ray32_b3.asm` | ~700 | frame supervisor and drawing (bank 12) | no |
+| `ray32_common.asm` | ~190 | variables and macros | no |
+| `game.bas.bin` / `.lst` / `.sym` | | compiler output | no |
+
+## 4. Make it yours
+**More levels** -- add more `r32 level` blocks (up to 8). The game ends with victory after the last one.
+
+**Walls with textures** -- put `2` or `3` in the map instead of `#`.
+
+**Enemies and medkits** -- `enemy x,y hp N look K` (look 0-2 picks the sprite) and `medkit x,y` (up to 3).
+The tool refuses an enemy or medkit that is not on a floor cell and tells you the line.
+
+**Colours** (one value per level; the list repeats if shorter):
+```
+r32 colors
+  walls   $9c $4c
+  shade   $96 $46
+  sprites $2e $0e
+end
+```
+
+**Sprites** -- 8 rows of 8 pixels (`X` pixel, `.` empty); the close-up version is derived by doubling the rows:
+```
+r32 sprite enemy1 far
+  ..XXXX..
+  .XXXXXX.
+  XX.XX.XX
+  XXXXXXXX
+  .XX..XX.
+  ..XXXX..
+  .X.XX.X.
+  X..XX..X
+end
+```
+(`enemy0`, `enemy1`, `enemy2` or `medkit`; `far` and optionally `near`.)
+
+## 5. Your own rules
+Replace the default behaviour with a `r32 logic` block of ordinary BASIC. This one only walks (no shooting):
+```
+r32 logic
+ rem turn with left/right, walk with up/down
+ R32_castMode = 1
+ if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
+ if !joy0right then goto WalkTurned
+ R32_angle = R32_angle + 1
+ if R32_castMode = 2 then R32_castMode = 1 : goto WalkTurned
+ R32_castMode = 3
+WalkTurned
+ R32_angle = R32_angle & 31
+ gosub R32Move
+ goto R32Yield
+end
+```
+The block runs once per rendered sweep and **must end with `goto R32Yield`**. Variables and calls are listed in
+[LOGIC_API.md](LOGIC_API.md); the standard rules (`tools/templates/logic_default.bas`) are a good starting point.
+Use `r32 logic default` + `end` for the standard rules, or leave the block out.
+
+## 6. Your own bB code (intro screens, menus...)
+Anything outside `r32` blocks is plain batari Basic. It goes in bank 1 (and 2-8, 13-16 with `bank N`); finish it with
+`goto R32Start bank12` to enter the 3D game. Example: a two-second colour intro, then 3D (tested):
+```
+ rem 2 second intro screen, then the 3D game
+ set kernel_options pfcolors
+ dim timer = a
+ timer = 0
+IntroLoop
+ COLUBK = $44 + (timer / 8)
+ drawscreen
+ timer = timer + 1
+ if timer < 120 then goto IntroLoop
+ goto R32Start bank12
+
+r32 level
+  ...
+end
+```
+Remember the 3D engine takes all RAM when it starts: bB variables do not survive the jump into 3D
+(see [LIMITS_AND_FINDINGS.md](LIMITS_AND_FINDINGS.md)). Do not use a variable name bB already owns (`t`, `a`..`z`)
+in `dim x = ...` -- the assembler reports "EQU: Value mismatch".
+
+## 7. When something goes wrong
+See the troubleshooting table in [GETTING_STARTED.md](GETTING_STARTED.md). Errors from `ray32.py` start with
+`ray32: error` and name the line of `game.r32`.
