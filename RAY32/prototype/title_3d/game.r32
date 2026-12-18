@@ -1,0 +1,20 @@
+rem Title screen (bB titlescreen kernel, bank 2) -> RAY32 3D game
+ set kernel_options pfcolors
+TitleLoop
+ gosub titledrawscreen bank2
+ if joy0fire || switchreset then goto R32Start bank12
+ goto TitleLoop
+
+ bank 2
+ asm
+ include "titlescreen/asm/titlescreen.asm"
+end
+
+r32 level
+  map
+    ##########
+    #........#
+    ##########
+  end
+  enemy 5,1 hp 2
+end
