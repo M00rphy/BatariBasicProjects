@@ -14,29 +14,31 @@ Options:
   --color HEX     colour byte for 48x1 (e.g. 34 = red); default: the picture's average colour
   --bg HEX        background colour byte of the picture area (48x1/48x2); default 00 (black)
   --threshold N   a pixel is lit when its brightness is >= N (0-255, default 30); --invert lights the dark ones
+  --dither MODE   floyd (error diffusion), bayer (ordered pattern) or none (default): grey tones become dot patterns
+  --contrast N    -100..100, makes the picture flatter or harsher before converting (default 0)
   --fit           shrink a wider picture to the kernel width (otherwise it must be exactly that wide, narrower is centred)
 Needs Pillow (pip install pillow).
 """
 import re, sys
 from pathlib import Path
 
-NTSC = [  # Atari 2600 NTSC colours, index = TIA colour byte >> 1 (hue*8 + luminance/2)
+NTSC = [  # Atari 2600 NTSC colours as 0xRRGGBB, index = TIA colour byte >> 1 (hue*8 + luminance/2)
     0x000000, 0x404040, 0x6c6c6c, 0x909090, 0xb0b0b0, 0xc8c8c8, 0xdcdcdc, 0xf4f4f4,
-    0x004444, 0x106464, 0x248484, 0x34a0a0, 0x40b8b8, 0x50d0d0, 0x5ce8e8, 0x68fcfc,
-    0x002870, 0x144484, 0x285c98, 0x3c78ac, 0x4c8cbc, 0x5ca0cc, 0x68b4dc, 0x78c8ec,
-    0x001884, 0x183498, 0x3050ac, 0x4868c0, 0x5c80d0, 0x7094e0, 0x80a8ec, 0x94bcfc,
-    0x000088, 0x20209c, 0x3c3cb0, 0x5858c0, 0x7070d0, 0x8888e0, 0xa0a0ec, 0xb4b4fc,
-    0x5c0078, 0x74208c, 0x883ca0, 0x9c58b0, 0xb070c0, 0xc084d0, 0xd09cdc, 0xe0b0ec,
-    0x780048, 0x902060, 0xa43c78, 0xb8588c, 0xcc70a0, 0xdc84b4, 0xec9cc4, 0xfcb0d4,
-    0x840014, 0x982030, 0xac3c4c, 0xc05868, 0xd0707c, 0xe08894, 0xeca0a8, 0xfcb4bc,
-    0x880000, 0x9c201c, 0xb04038, 0xc05c50, 0xd07468, 0xe08c7c, 0xeca490, 0xfcb8a4,
-    0x7c1800, 0x90381c, 0xa85438, 0xbc7050, 0xcc8868, 0xdc9c7c, 0xecb490, 0xfcc8a4,
-    0x5c2c00, 0x784c1c, 0x906838, 0xac8450, 0xc09c68, 0xd4b47c, 0xe8cc90, 0xfce0a4,
-    0x2c3c00, 0x485c1c, 0x647c38, 0x809c50, 0x94b468, 0xacd07c, 0xc0e490, 0xd4fca4,
+    0x444400, 0x646410, 0x848424, 0xa0a034, 0xb8b840, 0xd0d050, 0xe8e85c, 0xfcfc68,
+    0x702800, 0x844414, 0x985c28, 0xac783c, 0xbc8c4c, 0xcca05c, 0xdcb468, 0xecc878,
+    0x841800, 0x983418, 0xac5030, 0xc06848, 0xd0805c, 0xe09470, 0xeca880, 0xfcbc94,
+    0x880000, 0x9c2020, 0xb03c3c, 0xc05858, 0xd07070, 0xe08888, 0xeca0a0, 0xfcb4b4,
+    0x78005c, 0x8c2074, 0xa03c88, 0xb0589c, 0xc070b0, 0xd084c0, 0xdc9cd0, 0xecb0e0,
+    0x480078, 0x602090, 0x783ca4, 0x8c58b8, 0xa070cc, 0xb484dc, 0xc49cec, 0xd4b0fc,
+    0x140084, 0x302098, 0x4c3cac, 0x6858c0, 0x7c70d0, 0x9488e0, 0xa8a0ec, 0xbcb4fc,
+    0x000088, 0x1c209c, 0x3840b0, 0x505cc0, 0x6874d0, 0x7c8ce0, 0x90a4ec, 0xa4b8fc,
+    0x00187c, 0x1c3890, 0x3854a8, 0x5070bc, 0x6888cc, 0x7c9cdc, 0x90b4ec, 0xa4c8fc,
+    0x002c5c, 0x1c4c78, 0x386890, 0x5084ac, 0x689cc0, 0x7cb4d4, 0x90cce8, 0xa4e0fc,
+    0x003c2c, 0x1c5c48, 0x387c64, 0x509c80, 0x68b494, 0x7cd0ac, 0x90e4c0, 0xa4fcd4,
     0x003c00, 0x205c20, 0x407c40, 0x5c9c5c, 0x74b474, 0x8cd08c, 0xa4e4a4, 0xb8fcb8,
-    0x003814, 0x1c5c34, 0x387c50, 0x50986c, 0x68b484, 0x7ccc9c, 0x90e4b4, 0xa4fcc8,
-    0x00302c, 0x1c504c, 0x347068, 0x4c8c84, 0x64a89c, 0x78c0b4, 0x88d4cc, 0x9cece0,
-    0x002844, 0x184864, 0x306884, 0x4484a0, 0x589cb8, 0x6cb4d0, 0x7ccce8, 0x8ce0fc,
+    0x143800, 0x345c1c, 0x507c38, 0x6c9850, 0x84b468, 0x9ccc7c, 0xb4e490, 0xc8fca4,
+    0x2c3000, 0x4c501c, 0x687034, 0x848c4c, 0x9ca864, 0xb4c078, 0xccd488, 0xe0ec9c,
+    0x442800, 0x644818, 0x846830, 0xa08444, 0xb89c58, 0xd0b46c, 0xe8cc7c, 0xfce08c,
 ]
 
 def tia_rgb(byte):
@@ -84,7 +86,9 @@ def decode(asm, out):
     print(f"png2title: decoded {ncol * 8}x{window} -> {out}")
 
 # ---------------- encode: PNG -> image file ----------------
-def load_mask(path, width, thr, invert, fit):
+BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+def load_mask(path, width, thr, invert, fit, dither="none", contrast=0):
     from PIL import Image
     im = Image.open(path).convert("RGBA")
     if im.width > width:
@@ -94,16 +98,42 @@ def load_mask(path, width, thr, invert, fit):
         canvas = Image.new("RGBA", (width, im.height), (0, 0, 0, 0))
         canvas.paste(im, ((width - im.width) // 2, 0)); im = canvas
     if im.height > 250: die(f"the picture is {im.height} lines tall; a title screen has about 192 lines in total")
+    k = 1 + contrast / 100.0 if contrast >= 0 else 1 / (1 - contrast / 100.0)   # -100..100 -> 0.5x..2x
+    px = [[im.getpixel((x, y)) for x in range(width)] for y in range(im.height)]
+    lum = [[(0.299 * r + 0.587 * g + 0.114 * b) if al >= 128 else 0.0 for (r, g, b, al) in row] for row in px]
+    if contrast: lum = [[max(0.0, min(255.0, (v - 128) * k + 128)) for v in row] for row in lum]
+    if invert: lum = [[(255.0 - v) if px[y][x][3] >= 128 else 0.0 for x, v in enumerate(row)] for y, row in enumerate(lum)]
+    h = im.height
+    lit = [[False] * width for _ in range(h)]
+    if dither == "none":
+        for y in range(h):
+            for x in range(width): lit[y][x] = px[y][x][3] >= 128 and lum[y][x] >= thr
+    elif dither == "bayer":
+        for y in range(h):
+            for x in range(width): lit[y][x] = px[y][x][3] >= 128 and lum[y][x] > (BAYER4[y % 4][x % 4] + 0.5) * 16
+    elif dither == "floyd":
+        err = [row[:] for row in lum]
+        for y in range(h):
+            for x in range(width):
+                old = err[y][x]; new = 255.0 if old >= 128 else 0.0
+                lit[y][x] = new > 0 and px[y][x][3] >= 128
+                e = old - new
+                if x + 1 < width: err[y][x + 1] += e * 7 / 16
+                if y + 1 < h:
+                    if x > 0: err[y + 1][x - 1] += e * 3 / 16
+                    err[y + 1][x] += e * 5 / 16
+                    if x + 1 < width: err[y + 1][x + 1] += e * 1 / 16
+    else: die("--dither: floyd, bayer or none")
     rows = []
-    for y in range(im.height):
-        bits, cols = [], []
+    for y in range(h):
+        cols = []
         for x in range(width):
-            r, g, b, al = im.getpixel((x, y))
-            lit = al >= 128 and (0.299 * r + 0.587 * g + 0.114 * b >= thr)
-            if invert: lit = al >= 128 and not lit
-            bits.append(lit)
-            if lit: cols.append((r, g, b))
-        rows.append((bits, cols))
+            if lit[y][x]:
+                r, g, b, _ = px[y][x]
+                if dither != "none":                      # dithering lights mid-grey pixels: keep the hue, restore the brightness
+                    m = max(r, g, b, 1); r, g, b = (min(255, c * 255 // m) for c in (r, g, b))
+                cols.append((r, g, b))
+        rows.append((lit[y], cols))
     return rows
 
 def row_color(cols, fallback):
@@ -166,7 +196,8 @@ def main():
     if kernel not in WIDTH: die("choose a kernel with --kernel 48x1, 48x2 or 96x2")
     slot = int(opt.get("--slot", 1))
     if not 1 <= slot <= (8 if kernel != "96x2" else 8): die("--slot must be 1-8")
-    rows = load_mask(pos[0], WIDTH[kernel], int(opt.get("--threshold", 30)), "--invert" in opt, "--fit" in opt)
+    dth = opt.get("--dither", "none")
+    rows = load_mask(pos[0], WIDTH[kernel], int(opt.get("--threshold", 30)), "--invert" in opt, "--fit" in opt, dth, int(opt.get("--contrast", 0)))
     color = int(opt["--color"], 16) if "--color" in opt else None
     bg = int(opt.get("--bg", "00"), 16)
     out = Path(opt.get("--out", "."))

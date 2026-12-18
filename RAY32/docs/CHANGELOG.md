@@ -50,3 +50,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - End screens fixed: `r32 text win|defeat WORD` (3x5 font, up to 4 letters) replaces the broken placeholder glyphs ("WI", "R J L") in generated builds. The standalone kernel ROM still contains the old glyphs.
 - `tools/make_title.py` writes titlescreen-kernel images from text; cripta_3d has a CRIPTA title.
 - `tools/png2title.py`: PNG -> titlescreen-kernel images (48x1, 48x2, 96x2) and the reverse (`--decode`); format reverse-engineered and verified by round trip against real files. New docs/TITLESCREEN.md.
+- png2title.py: `--dither floyd|bayer`, `--contrast`; fixed the colour table (it had red and blue swapped, so automatic colours were wrong); colours now verified in the emulator.
