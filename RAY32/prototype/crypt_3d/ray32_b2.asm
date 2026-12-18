@@ -1700,6 +1700,11 @@ R32_GReverse
  .byte 11,139,75,203,43,171,107,235,27,155,91,219,59,187,123,251
  .byte 7,135,71,199,39,167,103,231,23,151,87,215,55,183,119,247
  .byte 15,143,79,207,47,175,111,239,31,159,95,223,63,191,127,255
+ if (* & $1FFF) > 8080
+ echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
+ err
+ endif
+ echo "RAY32: bank has", (8080 - (* & $1FFF)), "bytes free"
  ds (8080 - (* & $1FFF)), 0
  lda $1FE8
  jmp [R32_B0 & $FFFF]

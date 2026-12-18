@@ -3,6 +3,9 @@
 `game.r32` = batari Basic source + `r32` blocks. `tools/ray32.py` removes the blocks, generates the assembler that
 RAY32 needs, and writes a normal `game.bas`. Every block ends with a line containing only `end`.
 
+## Creating a project
+`ray32.py new <folder>` writes a commented starter `game.r32`; add `--full` for the big example (intro, sprites, 3 levels, sound, tuning constants).
+
 ## `r32 level` (1-8 per game, in order)
 ```
 r32 level

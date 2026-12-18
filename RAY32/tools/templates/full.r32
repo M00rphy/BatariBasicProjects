@@ -1,0 +1,289 @@
+rem ====================================================================
+rem  RAY32 FULL EXAMPLE -- everything you can customise, explained.
+rem  Build:  python3 /path/to/RAY32/tools/ray32.py game.r32 --build --run
+rem  Read docs/TUTORIAL.md first.  You never need to read assembly.
+rem
+rem  The file has five parts, top to bottom:
+rem    1. TUNING        constants you can change to rebalance the game
+rem    2. INTRO         your own batari Basic (a title screen) before the 3D starts
+rem    3. LOOK          colours and sprites
+rem    4. LEVELS        maps, enemies, medkits
+rem    5. RULES         the game logic, with sound effects
+rem ====================================================================
+
+rem ---------------------------- 1. TUNING ------------------------------
+rem  const = a number fixed at compile time (free: costs no RAM).
+rem  (batari Basic does not allow a comment on the same line as a const.)
+rem  hurt_per_hit: health you lose when an enemy bites (health is 0-100); boss_hurt: same for the boss
+ const hurt_per_hit   = 2
+ const boss_hurt      = 5
+rem  heal_amount: health a medkit gives
+ const heal_amount    = 35
+rem  shot_cooldown: sweeps between shots (higher = slower gun)
+ const shot_cooldown  = 3
+rem  bite_range: an enemy closer than this bites you (distance units)
+ const bite_range     = 12
+rem  chase_mask: enemies move every (mask+1) sweeps: 1 = fast, 7 = slow, 15 = very slow
+ const chase_mask     = 7
+
+rem ---------------------------- 2. INTRO -------------------------------
+rem  Ordinary batari Basic.  It runs first (bank 1).  The 3D game starts at "goto R32Start bank12".
+rem  After that jump the 3D engine owns ALL the RAM, so nothing from here survives.
+ set kernel_options pfcolors
+ dim wait = a
+ wait = 0
+ playfield:
+ XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ X..............................X
+ XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+end
+ pfcolors:
+ $9E
+ $9C
+ $9A
+ $98
+ $96
+ $94
+ $96
+ $98
+ $9A
+ $9C
+ $9E
+end
+IntroLoop
+ COLUBK = $00 + ((wait & 15) / 2)
+ rem  the background colour pulses; press FIRE (after half a second) to start
+ if wait < 30 then wait = wait + 1
+ drawscreen
+ if wait >= 30 && joy0fire then goto StartGame
+ goto IntroLoop
+StartGame
+ AUDC0 = 12 : AUDF0 = 6 : AUDV0 = 10
+ drawscreen
+ drawscreen
+ drawscreen
+ AUDV0 = 0
+ goto R32Start bank12
+
+rem ----------------------------- 3. LOOK -------------------------------
+rem  Colours, one value per level (the list repeats if shorter).  $XY: X = hue 0-F, Y = brightness 0-E.
+r32 colors
+  walls   $9c $4c $6c
+  shade   $96 $46 $66
+  sprites $2e $0e $1e
+end
+
+rem  Sprites are 8 pixels wide.  "far" = small view (8 rows); "near" = close-up (16 rows, optional:
+rem  if you leave it out it is made by doubling "far").
+rem  enemy0 / enemy1 / enemy2 are the three enemy looks (choose per enemy with "look N").
+r32 sprite enemy0 far
+  ..XXXX..
+  .XXXXXX.
+  XX.XX.XX
+  XXXXXXXX
+  XXXXXXXX
+  XXXXXXXX
+  XX.XX.XX
+  X..XX..X
+end
+r32 sprite enemy1 far
+  X......X
+  .X.XX.X.
+  ..XXXX..
+  XXXXXXXX
+  .XX..XX.
+  ..XXXX..
+  .X....X.
+  X......X
+end
+r32 sprite enemy2 far
+  XX.XX.XX
+  XXXXXXXX
+  XX.XX.XX
+  XXXXXXXX
+  .XX..XX.
+  XXXXXXXX
+  XX.XX.XX
+  XXXXXXXX
+end
+rem  a hand-drawn close-up for the boss (16 rows)
+r32 sprite enemy2 near
+  XX.XX.XX
+  XX.XX.XX
+  XXXXXXXX
+  XXXXXXXX
+  XX.XX.XX
+  XX.XX.XX
+  XXXXXXXX
+  XXXXXXXX
+  .XX..XX.
+  .XX..XX.
+  XXXXXXXX
+  XXXXXXXX
+  XX.XX.XX
+  XX.XX.XX
+  XXXXXXXX
+  XXXXXXXX
+end
+r32 sprite medkit far
+  ..XXXX..
+  ..XXXX..
+  XXXXXXXX
+  XXXXXXXX
+  XXXXXXXX
+  XXXXXXXX
+  ..XXXX..
+  ..XXXX..
+end
+
+rem ---------------------------- 4. LEVELS ------------------------------
+rem  Up to 8 levels, played in order.  Up to 16x16 cells, 7 enemies, 3 medkits per level.
+rem  hp = hits to kill.  look = which sprite (0 enemy0, 1 enemy1, 2 enemy2).
+r32 level
+  map
+    ##########
+    #........#
+    #..2..3..#
+    #..2..3..#
+    #...##...#
+    #...##...#
+    #..3..2..#
+    #........#
+    ##########
+  end
+  enemy 8,1 hp 2 look 0
+  enemy 5,3 hp 2 look 0
+  enemy 1,6 hp 2 look 0
+  medkit 4,7
+end
+r32 level
+  map
+    ############
+    #....#.....#
+    #.##.#.###.#
+    #.#..#...#.#
+    #.#.####.#.#
+    #.#......#.#
+    #.######.#.#
+    #........#.#
+    #.######.#.#
+    #........#.#
+    ############
+  end
+  enemy 10,1 hp 3 look 1
+  enemy 4,5 hp 3 look 1
+  enemy 10,9 hp 3 look 1
+  enemy 2,9 hp 3 look 1
+  medkit 6,7
+  medkit 1,1
+end
+r32 level
+  map
+    ############
+    #..........#
+    #.########.#
+    #.#......#.#
+    #.#.####.#.#
+    #.#.#..#.#.#
+    #.#.#..#.#.#
+    #.#.####.#.#
+    #.#......#.#
+    #.########.#
+    #..........#
+    ############
+  end
+  enemy 5,5 hp 20 look 2        rem  the boss
+  enemy 10,10 hp 2 look 0
+  enemy 1,10 hp 2 look 1
+  medkit 10,1
+end
+
+rem ------------------------ 5. RULES (with sound) ----------------------
+rem  Runs once per rendered sweep (about 8 times a second).  Sound uses the TIA channel 0:
+rem    AUDC0 = tone type (1-15)   AUDF0 = pitch (0-31, lower = higher)   AUDV0 = volume (0-15)
+rem    R32_flash = how many frames the sound lasts (the engine silences it afterwards).
+rem  Variables start with R32_: see docs/LOGIC_API.md.  This block MUST end with "goto R32Yield".
+r32 logic
+ rem ---------- shooting ----------
+ if R32_cooldown > 0 then R32_cooldown = R32_cooldown - 1 : goto Move
+ if !joy0fire then goto Move
+ R32_cooldown = shot_cooldown
+ R32_flash = 3 : AUDC0 = 8 : AUDF0 = 5 : AUDV0 = 8
+ rem  only the enemy in the middle of the screen can be hit
+ if R32_target = 255 then goto Move
+ if R32_tray < 11 then goto Move
+ if R32_tray >= 21 then goto Move
+ if R32_ehp[R32_target] = 0 then goto Move
+ R32_ehp[R32_target] = R32_ehp[R32_target] - 1
+ rem  hit sound: higher and longer
+ R32_flash = 5 : AUDC0 = 4 : AUDF0 = 12 : AUDV0 = 10
+ if R32_ehp[R32_target] > 0 then goto Move
+ rem  ---------- enemy killed ----------
+ R32_flash = 10 : AUDC0 = 4 : AUDF0 = 3 : AUDV0 = 12
+ R32_kills = R32_kills + 1
+ R32_s0size = 0
+ if R32_kills <> R32_stagecount then goto Move
+ rem  all enemies dead: next level, or victory after the last one
+ if R32_level = 2 then goto Victory
+ R32_level = R32_level + 1
+ R32_castMode = 0
+ R32_status = 1
+ R32_flash = 20 : AUDC0 = 12 : AUDF0 = 2 : AUDV0 = 12
+ goto Finish
+Move
+ rem ---------- turning and walking ----------
+ R32_castMode = 1
+ if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
+ if !joy0right then goto Turned
+ R32_angle = R32_angle + 1
+ if R32_castMode = 2 then R32_castMode = 1 : goto Turned
+ R32_castMode = 3
+Turned
+ R32_angle = R32_angle & 31
+ gosub R32Move
+ rem ---------- medkits ----------
+ if R32_health = 100 then goto Enemies
+ R32_tmp = R32_medmask
+ gosub R32CollectMed
+ if R32_medmask = R32_tmp then goto Enemies
+ R32_health = R32_health + heal_amount
+ if R32_health > 100 then R32_health = 100
+ R32_s1size = 0
+ R32_flash = 8 : AUDC0 = 12 : AUDF0 = 8 : AUDV0 = 10
+Enemies
+ rem ---------- the nearest visible enemy bites or chases ----------
+ if R32_target = 255 then goto Finish
+ if R32_ehp[R32_target] = 0 then goto Finish
+ if R32_tdist >= bite_range then goto Chase
+ if R32_tick & 1 then goto Finish
+ temp1 = hurt_per_hit
+ rem  the boss (enemy 0 of the last level, look 2) bites harder
+ if R32_level = 2 && R32_target = 0 then temp1 = boss_hurt
+ if R32_health <= temp1 then R32_health = 0 : goto Defeat
+ R32_health = R32_health - temp1
+ R32_flash = 2 : AUDC0 = 1 : AUDF0 = 20 : AUDV0 = 6
+ goto Finish
+Defeat
+ R32_status = 2
+ goto GameOver
+Chase
+ if R32_tick & chase_mask then goto Finish
+ gosub R32Chase
+ goto Finish
+Victory
+ R32_status = 3
+GameOver
+ R32_s0size = 0
+ R32_s1size = 0
+ AUDV0 = 0
+Finish
+ goto R32Yield
+end

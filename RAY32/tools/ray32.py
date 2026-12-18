@@ -2,6 +2,7 @@
 """RAY32 middleware: turns a friendly game.r32 into a plain batari Basic game.bas (+ ray32_*.asm).
 
 The bB compiler and libraries are never touched: this only generates the files that bB compiles.
+    python3 ray32.py new <folder> [--full]       create a commented starter game (or the full example)
     python3 ray32.py game.r32 [-o outdir] [--build] [--run]
 
 --build  also compiles game.bas with the batari Basic found in $bB or in the Atari Dev Studio VS Code extension
@@ -80,7 +81,7 @@ def parse(text):
             lv = {"map": [], "enemies": [], "meds": []}
             j = 0
             while j < len(body):
-                ln, l = body[j]; t = l.split()
+                ln, l = body[j]; l = re.sub(r"\s*(;|\brem\b).*$", "", l); t = l.split()
                 if not t: j += 1; continue
                 if t[0] == "map":
                     j += 1
@@ -107,6 +108,7 @@ def parse(text):
         elif kind == "colors":
             body, i2 = block(i)
             for ln, l in body:
+                l = re.sub(r"\s*(;|\brem\b).*$", "", l)
                 t = l.split(None, 1)
                 if not t: continue
                 if t[0] not in ("walls", "shade", "sprites"): fail("colors lines: walls / shade / sprites", ln)
@@ -200,15 +202,29 @@ def build(out, run):
     rom = out / "game.bas.bin"
     if not rom.exists() or "Fatal assembly error" in log or "Compilation failed" in log:
         print(log[-3000:]); fail("batari Basic could not compile game.bas (see the log above)")
+    if rom.stat().st_size != 65536:
+        fail(f"the ROM is {rom.stat().st_size} bytes instead of 65536: your BASIC (r32 logic or code in banks 1-8/13-16) overflowed a bank. Shorten the logic block.")
+    free = re.findall(r"RAY32: bank has \$?([0-9a-fx]+) bytes free", log)
     print(f"ray32: compiled {rom} ({rom.stat().st_size} bytes)")
+    if len(free) >= 3: print(f"ray32: your game logic (bank 11) has about {int(free[2], 16)} bytes free")
     if run:
         st = shutil.which("stella")
         if st: subprocess.Popen([st, str(rom)])
         else: print("ray32: Stella not found on PATH; open the ROM manually")
 
+def new_project(args):
+    dest = Path(args[1]) if len(args) > 1 and not args[1].startswith("-") else Path("mygame")
+    tpl = HERE / "templates" / ("full.r32" if "--full" in args else "starter.r32")
+    dest.mkdir(parents=True, exist_ok=True)
+    target = dest / "game.r32"
+    if target.exists(): fail(f"{target} already exists; choose another folder")
+    shutil.copy(tpl, target)
+    print(f"ray32: created {target} from {tpl.name}.\n       Build it with:  python3 {Path(__file__).resolve()} {target} --build --run")
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
+    if args[0] == "new": return new_project(args)
     src = Path(args[0]); out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
     out.mkdir(parents=True, exist_ok=True)
     user, levels, sprites, colors, logic = parse(src.read_text())

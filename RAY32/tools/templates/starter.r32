@@ -1,0 +1,39 @@
+rem ====================================================================
+rem  RAY32 starter game.  Edit this file, then build it:
+rem      python3 /path/to/RAY32/tools/ray32.py game.r32 --build --run
+rem  (VS Code: Ctrl+Shift+B).  Never edit the generated game.bas.
+rem  Docs: RAY32/docs/TUTORIAL.md
+rem ====================================================================
+
+rem ---- optional: wall / enemy colours, one value per level ----------
+rem r32 colors
+rem   walls   $9c
+rem   shade   $96
+rem   sprites $2e
+rem end
+
+rem ---- level 1 ------------------------------------------------------
+rem  '#' wall   '.' floor   2 and 3 = other wall textures
+rem  Cells are counted from 0.  The player starts at column 1, row 1.
+r32 level
+  map
+    ############
+    #..........#
+    #..#....#..#
+    #..........#
+    #....##....#
+    #..........#
+    ############
+  end
+  enemy 9,3 hp 2          rem  x,y   hp   (and optionally: look 0|1|2)
+  enemy 5,5 hp 2
+  medkit 10,1             rem  heals when you walk over it
+end
+
+rem ---- more levels: copy the block above (up to 8 levels) -----------
+
+rem ---- game rules: the standard ones (turn, walk, shoot, medkits, ----
+rem ---- enemies chase and hurt you, win/lose).  Write your own      ----
+rem ---- BASIC between "r32 logic" and "end" to change them.         ----
+r32 logic default
+end

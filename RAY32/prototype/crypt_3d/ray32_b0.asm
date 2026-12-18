@@ -903,6 +903,11 @@ R32_R0MedLo
 R32_R0MedHi
  .byte >R32_R0Med0,>R32_R0Med1,>R32_R0Med2
  endif
+ if (* & $1FFF) > 8080
+ echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
+ err
+ endif
+ echo "RAY32: bank has", (8080 - (* & $1FFF)), "bytes free"
  ds (8080 - (* & $1FFF)), 0
  lda $1FE8
  jmp [R32_B0 & $FFFF]

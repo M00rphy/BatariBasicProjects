@@ -6,6 +6,17 @@ Every snippet below was built and run in an emulator while writing this page (ex
 - Python 3.8+, Atari Dev Studio (it ships batari Basic) and, optionally, Stella.
 - A copy of this repository. The only tool you use is `tools/ray32.py`.
 
+## 0b. Skip the typing: let the tool create the project
+```
+python3 /path/to/RAY32/tools/ray32.py new mygame            # commented starter (1 level, 2 enemies, 1 medkit)
+python3 /path/to/RAY32/tools/ray32.py new mygame --full     # big example: intro screen, custom sprites,
+                                                            # 3 levels, colours, sound effects, tunable constants
+```
+Both create `mygame/game.r32` and print the build command. Every part of the files is commented, so you can
+learn by editing them. `--full` is organised as: 1. tuning constants, 2. your own bB intro, 3. colours and
+sprites, 4. levels, 5. rules with sound. The sections below explain the same pieces one by one.
+Both templates were built and run in an emulator (the `--full` one: intro, start with FIRE, shooting, kills, levels).
+
 ## 1. The smallest game (10 lines)
 Make an empty folder, e.g. `mygame/`, and create `game.r32`:
 
@@ -122,9 +133,15 @@ r32 level
 end
 ```
 Remember the 3D engine takes all RAM when it starts: bB variables do not survive the jump into 3D
-(see [LIMITS_AND_FINDINGS.md](LIMITS_AND_FINDINGS.md)). Do not use a variable name bB already owns (`t`, `a`..`z`)
+(see [LIMITS_AND_FINDINGS.md](LIMITS_AND_FINDINGS.md)). Do not use a variable name bB already owns (`t`, `a`..`z`, e.g. `dim t = a` fails)
 in `dim x = ...` -- the assembler reports "EQU: Value mismatch".
 
-## 7. When something goes wrong
+## 7. Bank space
+Your `r32 logic` and any bB code you put in bank 11 share it with the engine. The build prints
+`your game logic (bank 11) has about N bytes free` (the starter leaves about 1,400; `--full` about 650).
+If you write too much, `ray32.py` stops with "overflowed a bank" and the assembler says how many bytes to remove.
+Code in banks 1-8 and 13-16 is not limited by this.
+
+## 8. When something goes wrong
 See the troubleshooting table in [GETTING_STARTED.md](GETTING_STARTED.md). Errors from `ray32.py` start with
 `ray32: error` and name the line of `game.r32`.

@@ -180,7 +180,12 @@ def rename(text):
 # ---- 2. per-bank text ------------------------------------------------------
 STUB_AT = 0x1F90
 def stubs():
-    return f""" ds ({STUB_AT} - (* & $1FFF)), 0
+    return f""" if (* & $1FFF) > {STUB_AT}
+ echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - {STUB_AT}), "bytes of BASIC"
+ err
+ endif
+ echo "RAY32: bank has", ({STUB_AT} - (* & $1FFF)), "bytes free"
+ ds ({STUB_AT} - (* & $1FFF)), 0
  lda ${hot[0]:04X}
  jmp [R32_B0 & $FFFF]
  lda ${hot[1]:04X}

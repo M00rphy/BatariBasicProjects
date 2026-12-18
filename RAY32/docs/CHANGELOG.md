@@ -44,3 +44,4 @@ Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-ker
 - Removed `prototype/crypt_bb` and `prototype/crypt_ray` (history keeps them); `crypt_3d` is the single example.
 - Enemy look is now data: `enemy x,y hp N look K` (kernel table `GLook`, hybrid build); verified targeting slots with looks 2,1,0.
 - Added `docs/TUTORIAL.md` (empty folder -> own game; snippets tested).
+- `ray32.py new <folder> [--full]` creates a commented starter or a full example (templates `starter.r32`, `full.r32`); comments (`rem`, `;`) allowed on `enemy`/`medkit` lines; build reports free bytes in the logic bank and fails clearly when a bank overflows.
