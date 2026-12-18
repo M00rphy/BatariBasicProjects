@@ -20,10 +20,12 @@ Calls: `gosub R32Move` (collision-aware movement), `gosub R32CollectMed`, `gosub
 Level change = set `R32_level`, `R32_status = 1`, `R32_castMode = 0` (verified: killing the last enemy loads level 1).
 `R32_status`: 0 running, 1 (re)initialise, 2 dead, 3 victory.
 
-## 3. Entering / leaving 3D
-- `goto R3DEnter bank12` from any bank: parks bB state in the mailbox and starts the engine.
-- SELECT inside 3D calls `R32_ExitHook` -> `goto __Resume bank1` (your code restores state and continues).
-- Mailbox: `R32_mail0..` (`R32_MAILSIZE` bytes), preserved across the 3D reset. `R32_mail0` bits 0-2 = 3D start level.
+## 3. Switching 2D <-> 3D (TV TYPE switch)
+- **B/W = 3D, Color = 2D**, flippable at any time while playing. The bB loop does `if switchbw then goto R3DEnter bank12`;
+  the engine leaves 3D when the switch reads Color (it jumps to `R32_ExitHook` -> `goto __Resume bank1`).
+- `R3DEnter` parks lives/level/keys/score in the mailbox `R32_mail0..` (`R32_MAILSIZE` bytes, survives the 3D reset;
+  `R32_mail0` bits 0-2 = 3D start level). `__Resume` clears RAM, restores bB defaults and the mailbox values, restarts the level.
+- Not preserved: hero position and enemy state (the level restarts at its spawn point).
 
 ## 4. bB facilities that conflict (measured)
 - `playercolors` kernel option steals missile0 (shots freeze). `64kSC` leaves no room for the ray banks.

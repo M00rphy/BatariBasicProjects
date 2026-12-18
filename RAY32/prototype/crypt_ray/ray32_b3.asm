@@ -53,8 +53,8 @@ R32_Frame
  lda #43
  sta TIM64T
  lda SWCHB
- and #2
- bne R32_MNoSelect
+ and #8
+ beq R32_MNoSelect
  jmp R32_ExitHook
 R32_MNoSelect
  lda SWCHB

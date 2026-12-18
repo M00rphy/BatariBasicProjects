@@ -59,6 +59,8 @@ __NewLevel
  mus_song = 1 : mus_idx = 0 : mus_timer = 0
 
 __Game
+ rem TV TYPE switch: B/W = 3D mode, Color = 2D mode (flip it any time)
+ if switchbw then goto R3DEnter bank12
  if switchselect then gosub PauseScreen bank8
  tick = tick + 1
 
@@ -254,7 +256,6 @@ end
  gosub PlayerFrame bank5
  gosub MusicTick bank6
  if wait < 30 then wait = wait + 1 : goto __TitleDraw
- if joy0fire && joy0up then goto R3DEnter bank12
  if joy0fire then return otherbank
 __TitleDraw
  drawscreen
@@ -854,7 +855,6 @@ end
 end
  wait = 0
 __PauseLoop
- if joy0fire && joy0up then goto R3DEnter bank12
  if wait < 20 then wait = wait + 1 : goto __PauseDraw
  if switchselect then return otherbank
  if joy0fire then return otherbank

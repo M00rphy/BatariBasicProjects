@@ -71,9 +71,9 @@ default 7, hybrid sets `R32_SLOTS = 5`): every slot below 7 frees two bytes, whi
 (SLOTS=7 -> no mailbox). Constraint: a level may have at most `R32_SLOTS` enemies (macro errors otherwise), and
 a level should have 5 or 7 enemies to be fully targetable (existing kernel thresholds).
 
-Enter 3D (pause screen: hold UP + press FIRE; also from the title): `R3DEnter` writes
+Enter 3D (TV TYPE switch to B/W; the earlier UP+FIRE shortcuts were removed): `R3DEnter` writes
 `R32_mail0 = 3D level | keys*8 | bB level*32`, `R32_mail1 = lives`, `R32_mail2/3 = score digits`, then `jmp R32_Reset`.
-Leave (SELECT): the kernel jumps to `R32_ExitHook` -> `goto __Resume bank1`. `__Resume` waits for SELECT release,
+Leave (switch back to Color): the kernel jumps to `R32_ExitHook` -> `goto __Resume bank1`. `__Resume` waits for SELECT release,
 clears TIA + bB RAM except the mailbox, restores bB's cold-start defaults (`playfieldpos`, score pointers, `CTRLPF`,
 `rand`), reloads vars from the mailbox and continues at `__NewLevel` with lives/keys/level/score intact.
 Verified in Javatari: lives 230, keys 2, score restored; 262-line frames after returning; game keeps running.
