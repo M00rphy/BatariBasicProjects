@@ -1,3 +1,9 @@
+; SLOTS = enemy slots per level (default 7). Each slot below 7 frees two bytes: the freed bytes
+; become a MAILBOX (mail..mail+MAILSIZE-1) that survives the 3D Reset, so a host game can park state.
+ ifnconst R32_SLOTS
+R32_SLOTS = 7
+ endif
+R32_MAILSIZE = 14 - 2 * R32_SLOTS
 ; 128 bytes, no Superchip
 R32_r0 = $80
 R32_r1 = $8a
@@ -15,7 +21,8 @@ R32_kills = $c1
 R32_tick = $c2
 R32_cooldown = $c3
 R32_enemy = $c4
-R32_ehp = $cb
+R32_ehp = $c4 + R32_SLOTS
+R32_mail = $c4 + 2 * R32_SLOTS ; mail0 bits0-2 = 3D start level
 R32_medmask = $d2
 R32_ray = $d3
 R32_sweeps = $d4
@@ -62,6 +69,11 @@ R32_paircount = $f7
 
 
 R32_RayCount = 32
+
+R32_mail0 = R32_mail
+R32_mail1 = R32_mail+1
+R32_mail2 = R32_mail+2
+R32_mail3 = R32_mail+3
 
  ifnconst R32_CUSTOM_ASSETS
 R32_CUSTOM_ASSETS = 0
@@ -135,6 +147,10 @@ R32_ROWS SET R32_ROWS+1
  .byte {3}
  endif
 R32_NE SET R32_NE+1
+ if R32_NE > R32_SLOTS
+ echo "*** RAY32 ERROR: too many enemies in a level; R32_SLOTS =", R32_SLOTS
+ err
+ endif
  ENDM
  MAC R32_PAGE
  align 256

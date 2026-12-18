@@ -7,11 +7,30 @@ R32_Reset
  ldx #$ff
  txs
  lda #0
+ if R32_MAILSIZE > 0
+ ; keep the mailbox: clear below it, then above it
+ ldx #(R32_mail - $80 - 1)
+R32_MClear
+ sta $80,x
+ dex
+ bpl R32_MClear
+ ldx #$7f
+R32_MClear2
+ sta $80,x
+ dex
+ cpx #(R32_mail - $80 + R32_MAILSIZE - 1)
+ bne R32_MClear2
+ lda R32_mail
+ and #7
+ sta R32_level
+ lda #0
+ else
  ldx #$7f
 R32_MClear
  sta $80,x
  dex
  bpl R32_MClear
+ endif
  ldx #$2c
 R32_MTiaClear
  sta $00,x
@@ -36,7 +55,7 @@ R32_Frame
  lda SWCHB
  and #2
  bne R32_MNoSelect
- jmp ($1FFC)
+ jmp R32_ExitHook
 R32_MNoSelect
  lda SWCHB
  and #1

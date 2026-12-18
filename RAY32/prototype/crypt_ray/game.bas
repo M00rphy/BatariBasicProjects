@@ -52,7 +52,7 @@ __Init
  gosub TitleScreen bank2
 
 __NewLevel
- autowalk = 0 : REFP0 = 0 : facing = 0 : keys = 0 : door = 0 : shot_on = 0 : missile0y = 200
+ autowalk = 0 : REFP0 = 0 : facing = 0 : door = 0 : shot_on = 0 : missile0y = 200
  if level < 4 then gosub LoadLevelA bank3
  if level >= 4 then gosub LoadLevelB bank4
  ballheight = 6 : CTRLPF = $21
@@ -98,7 +98,7 @@ __NoShot
  if keys >= 3 && door = 0 then door = 1 : pfpixel 31 4 off : pfpixel 31 5 off : sfx_type = 2 : sfx_timer = 20
  if door = 0 then goto __NoDoor
  if player0x < 134 then goto __NoDoor
- level = level + 1
+ level = level + 1 : keys = 0
  if level & 1 && lives < 224 then lives = lives + 32
  if level >= 8 then state = 3 : goto __End
  goto __NewLevel
@@ -110,6 +110,62 @@ __NoDoor
 __End
  gosub EndScreen bank8
  goto __Init
+
+ rem back from 3D mode: RAY32 left bB state in its mailbox (R32_mail0..3)
+__Resume
+ asm
+ sei
+ cld
+ ldx #$ff
+ txs
+R3DWaitSel
+ lda SWCHB
+ and #2
+ beq R3DWaitSel
+ lda #0
+ ldx #$2c
+R3DTia
+ sta $00,x
+ dex
+ bpl R3DTia
+ ; clear bB RAM like a cold start, but keep the mailbox
+ ldx #(R32_mail - $80 - 1)
+R3DClr1
+ sta $80,x
+ dex
+ bpl R3DClr1
+ ldx #$7f
+R3DClr2
+ sta $80,x
+ dex
+ cpx #(R32_mail - $80 + R32_MAILSIZE - 1)
+ bne R3DClr2
+ ; same defaults bB's cold start sets
+ lda #8
+ sta playfieldpos
+ ldx #5
+R3DScore
+ lda #<scoretable
+ sta scorepointers,x
+ dex
+ bpl R3DScore
+ lda #1
+ sta CTRLPF
+ ora INTIM
+ sta rand
+ lda R32_mail0
+ sta temp1
+ lda R32_mail1
+ sta lives
+ lda R32_mail2
+ sta score+1
+ lda R32_mail3
+ sta score+2
+end
+ level = temp1 / 32 : keys = temp1 / 8 & 3
+ tick = 0 : state = 0 : sfx_type = 0 : sfx_timer = 0 : flash = 0 : wait = 0
+ scorecolor = $1E
+ goto __NewLevel
 
 Blocked
  rem candidate sprite box (tx,ty), 8x8 units -> playfield cells (4 px x 8 units).
@@ -798,6 +854,7 @@ end
 end
  wait = 0
 __PauseLoop
+ if joy0fire && joy0up then goto R3DEnter bank12
  if wait < 20 then wait = wait + 1 : goto __PauseDraw
  if switchselect then return otherbank
  if joy0fire then return otherbank
@@ -863,6 +920,7 @@ R32_CUSTOM_ASSETS = 1
  .byte $2e,$0e,$1e
  ENDM
 R32_CUSTOM_LEVELS = 1
+R32_SLOTS = 5
 R32_NLEVELS = 3
 
  MAC R32_L0
@@ -900,11 +958,9 @@ R32_MAPW SET 12
  R32_ROW 1,0,0,0,0,0,1,0,0,0,0,1,1,1,1,1
  R32_ROW 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
  R32_ENEMY 4,3,2
- R32_ENEMY 1,8,2
  R32_ENEMY 10,6,2
  R32_ENEMY 8,1,3
  R32_ENEMY 1,10,3
- R32_ENEMY 10,10,3
  R32_ENEMY 7,8,3
  R32_MED 5,6
  R32_MED 10,1
@@ -1015,9 +1071,21 @@ Q3Finish
 end
  bank 12
 R3DEnter
+ rem park bB state in the RAY32 mailbox (survives its reset)
+ temp1 = level
+ if temp1 >= 6 then temp1 = temp1 - 6
+ if temp1 >= 3 then temp1 = temp1 - 3
+ R32_mail0 = temp1 | keys * 8 | level * 32
+ R32_mail1 = lives
  asm
+ lda score+1
+ sta R32_mail2
+ lda score+2
+ sta R32_mail3
  jmp R32_Reset
+R32_ExitHook
 end
+ goto __Resume bank1
  asm
  include "ray32_b3.asm"
 end

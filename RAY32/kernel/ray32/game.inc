@@ -34,7 +34,7 @@ GInit
  sta ptr2
  lda GHPHi,x
  sta ptr2+1
- ldy #6
+ ldy #SLOTS-1
 GInitEnemies
  lda (ptr),y
  sta enemy,y
@@ -344,7 +344,7 @@ GMapPointer
 GPlayerFree
  ; The collision cell may not contain a live enemy. Y is the candidate.
  tya
- ldy #6
+ ldy #SLOTS-1
 GPCheck
  cmp enemy,y
  bne GPNext
@@ -363,7 +363,7 @@ GEnemyFree
  lda ty
  cmp cell
  beq GBlocked
- ldy #6
+ ldy #SLOTS-1
 GCheckOverlap
  cpy target
  beq GNextOverlap

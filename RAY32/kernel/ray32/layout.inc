@@ -1,3 +1,9 @@
+; SLOTS = enemy slots per level (default 7). Each slot below 7 frees two bytes: the freed bytes
+; become a MAILBOX (mail..mail+MAILSIZE-1) that survives the 3D Reset, so a host game can park state.
+ ifnconst SLOTS
+SLOTS = 7
+ endif
+MAILSIZE = 14 - 2 * SLOTS
 ; 128 bytes, no Superchip
 r0 = $80
 r1 = $8a
@@ -15,7 +21,8 @@ kills = $c1
 tick = $c2
 cooldown = $c3
 enemy = $c4
-ehp = $cb
+ehp = $c4 + SLOTS
+mail = $c4 + 2 * SLOTS ; mail0 bits0-2 = 3D start level
 medmask = $d2
 ray = $d3
 sweeps = $d4

@@ -31,6 +31,12 @@ SWCHA   = $0280
 SWCHB   = $0282
 INTIM   = $0284
 TIM64T  = $0296
+; SLOTS = enemy slots per level (default 7). Each slot below 7 frees two bytes: the freed bytes
+; become a MAILBOX (mail..mail+MAILSIZE-1) that survives the 3D Reset, so a host game can park state.
+ ifnconst SLOTS
+SLOTS = 7
+ endif
+MAILSIZE = 14 - 2 * SLOTS
 ; 128 bytes, no Superchip
 r0 = $80
 r1 = $8a
@@ -48,7 +54,8 @@ kills = $c1
 tick = $c2
 cooldown = $c3
 enemy = $c4
-ehp = $cb
+ehp = $c4 + SLOTS
+mail = $c4 + 2 * SLOTS ; mail0 bits0-2 = 3D start level
 medmask = $d2
 ray = $d3
 sweeps = $d4
@@ -1464,7 +1471,7 @@ GInit
  sta ptr2
  lda GHPHi,x
  sta ptr2+1
- ldy #6
+ ldy #SLOTS-1
 GInitEnemies
  lda (ptr),y
  sta enemy,y
@@ -1774,7 +1781,7 @@ GMapPointer
 GPlayerFree
  ; The collision cell may not contain a live enemy. Y is the candidate.
  tya
- ldy #6
+ ldy #SLOTS-1
 GPCheck
  cmp enemy,y
  bne GPNext
@@ -1793,7 +1800,7 @@ GEnemyFree
  lda ty
  cmp cell
  beq GBlocked
- ldy #6
+ ldy #SLOTS-1
 GCheckOverlap
  cpy target
  beq GNextOverlap
@@ -2264,11 +2271,30 @@ Reset
  ldx #$ff
  txs
  lda #0
+ if MAILSIZE > 0
+ ; keep the mailbox: clear below it, then above it
+ ldx #(mail - $80 - 1)
+MClear
+ sta $80,x
+ dex
+ bpl MClear
+ ldx #$7f
+MClear2
+ sta $80,x
+ dex
+ cpx #(mail - $80 + MAILSIZE - 1)
+ bne MClear2
+ lda mail
+ and #7
+ sta level
+ lda #0
+ else
  ldx #$7f
 MClear
  sta $80,x
  dex
  bpl MClear
+ endif
  ldx #$2c
 MTiaClear
  sta $00,x

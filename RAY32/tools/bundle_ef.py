@@ -195,7 +195,7 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
     if key == "b3":
         old = " lda SWCHB\n and #1\n bne R32_MNoReset"
         assert old in body, "main.inc reset check not found"
-        body = body.replace(old, " lda SWCHB\n and #2\n bne R32_MNoSelect\n jmp ($1FFC)\nR32_MNoSelect\n" + old)
+        body = body.replace(old, " lda SWCHB\n and #2\n bne R32_MNoSelect\n jmp R32_ExitHook\nR32_MNoSelect\n" + old)
     # drop the original F6 absolute origin
     body = re.sub(r'(?m)^\s*(ORG|RORG)\s.*$', '', body)
     head = hdr % (i, ", ".join("$%04X" % h for h in hot))
@@ -204,6 +204,7 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
     files[key] = text
 common = rename(layout)
 common = re.sub(r'(?m)^R32_(Ray0Call|Ray1Call|GameCall|MainReturn|ResetCall|RadarCall)\s*=.*$', '', common)
+common += "\nR32_mail0 = R32_mail\nR32_mail1 = R32_mail+1\nR32_mail2 = R32_mail+2\nR32_mail3 = R32_mail+3\n"
 common += "\n ifnconst R32_CUSTOM_ASSETS\nR32_CUSTOM_ASSETS = 0\n endif\n"
 common += "\n ifnconst R32_CUSTOM_LEVELS\nR32_CUSTOM_LEVELS = 0\n endif\n ifnconst R32_NLEVELS\nR32_NLEVELS = 3\n endif\n"
 rx = []
@@ -231,6 +232,10 @@ R32_ROWS SET R32_ROWS+1
  .byte {3}
  endif
 R32_NE SET R32_NE+1
+ if R32_NE > R32_SLOTS
+ echo "*** RAY32 ERROR: too many enemies in a level; R32_SLOTS =", R32_SLOTS
+ err
+ endif
  ENDM
  MAC R32_PAGE
  align 256

@@ -63,3 +63,18 @@ writer -- keep generated lines short.
 
 Verified: all 8 pages byte-identical to the built-in sprites, and editing a shape/colour in game.bas changes the ROM.
 Kind 0/1/2 enemies = Vel/Skull/King pages; Far = distant (8 lines), Near = close (16 lines).
+
+## Stage 3c: saving bB state across the 3D mode (mailbox)
+RAY32 owns all 128 bytes of RAM, so bB's variables cannot survive. New kernel option `SLOTS` (enemy slots per level,
+default 7, hybrid sets `R32_SLOTS = 5`): every slot below 7 frees two bytes, which become a **mailbox**
+`R32_mail0..R32_mail3` (`R32_MAILSIZE` bytes) that RAY32's Reset does NOT clear. The standalone ROM is byte-identical
+(SLOTS=7 -> no mailbox). Constraint: a level may have at most `R32_SLOTS` enemies (macro errors otherwise), and
+a level should have 5 or 7 enemies to be fully targetable (existing kernel thresholds).
+
+Enter 3D (pause screen: hold UP + press FIRE; also from the title): `R3DEnter` writes
+`R32_mail0 = 3D level | keys*8 | bB level*32`, `R32_mail1 = lives`, `R32_mail2/3 = score digits`, then `jmp R32_Reset`.
+Leave (SELECT): the kernel jumps to `R32_ExitHook` -> `goto __Resume bank1`. `__Resume` waits for SELECT release,
+clears TIA + bB RAM except the mailbox, restores bB's cold-start defaults (`playfieldpos`, score pointers, `CTRLPF`,
+`rand`), reloads vars from the mailbox and continues at `__NewLevel` with lives/keys/level/score intact.
+Verified in Javatari: lives 230, keys 2, score restored; 262-line frames after returning; game keeps running.
+Pitfall: when scripting builds, `$bB` must be exported in the same shell call, otherwise a stale .bin is tested.

@@ -37,7 +37,7 @@ R32_GInit
  sta R32_ptr2
  lda R32_GHPHi,x
  sta R32_ptr2+1
- ldy #6
+ ldy #R32_SLOTS-1
 R32_GInitEnemies
  lda (R32_ptr),y
  sta R32_enemy,y
@@ -347,7 +347,7 @@ R32_GMapPointer
 R32_GPlayerFree
  ; The collision cell may not contain a live enemy. Y is the candidate.
  tya
- ldy #6
+ ldy #R32_SLOTS-1
 R32_GPCheck
  cmp R32_enemy,y
  bne R32_GPNext
@@ -366,7 +366,7 @@ R32_GEnemyFree
  lda R32_ty
  cmp R32_cell
  beq R32_GBlocked
- ldy #6
+ ldy #R32_SLOTS-1
 R32_GCheckOverlap
  cpy R32_target
  beq R32_GNextOverlap

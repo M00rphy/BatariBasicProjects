@@ -4,11 +4,30 @@ Reset
  ldx #$ff
  txs
  lda #0
+ if MAILSIZE > 0
+ ; keep the mailbox: clear below it, then above it
+ ldx #(mail - $80 - 1)
+MClear
+ sta $80,x
+ dex
+ bpl MClear
+ ldx #$7f
+MClear2
+ sta $80,x
+ dex
+ cpx #(mail - $80 + MAILSIZE - 1)
+ bne MClear2
+ lda mail
+ and #7
+ sta level
+ lda #0
+ else
  ldx #$7f
 MClear
  sta $80,x
  dex
  bpl MClear
+ endif
  ldx #$2c
 MTiaClear
  sta $00,x
