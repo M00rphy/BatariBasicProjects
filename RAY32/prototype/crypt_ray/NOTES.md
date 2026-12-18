@@ -78,3 +78,6 @@ clears TIA + bB RAM except the mailbox, restores bB's cold-start defaults (`play
 `rand`), reloads vars from the mailbox and continues at `__NewLevel` with lives/keys/level/score intact.
 Verified in Javatari: lives 230, keys 2, score restored; 262-line frames after returning; game keeps running.
 Pitfall: when scripting builds, `$bB` must be exported in the same shell call, otherwise a stale .bin is tested.
+
+## Stage 3d: continuity
+Position, facing, health<->lives, score, keys and level carry across the B/W switch (see API.md section 3). Kernel: `GInit` reads mail+4..7 when MAILSIZE >= 8. Standalone ROM still byte-identical. Hybrid now limited to 3 enemies per level.

@@ -6,7 +6,13 @@ R32_GEntry
  cmp #1
  beq R32_GInit
  cmp #0
+ if R32_MAILSIZE >= 8
+ bne R32_GNotPlay
+ jmp R32_GPlay
+R32_GNotPlay
+ else
  beq R32_GPlay
+ endif
  jmp R32_MainReturn
 R32_GInit
  lda #24
@@ -45,6 +51,37 @@ R32_GInitEnemies
  sta R32_ehp,y
  dey
  bpl R32_GInitEnemies
+ if R32_MAILSIZE >= 8
+ ; Continuity: a host game may leave the hero's pose in the mailbox:
+ ; mail+4 = px (0 = none), mail+5 = py, mail+6 = angle, mail+7 = health
+ lda R32_mail+4
+ beq R32_GNoRestore
+ jsr R32_GMapPointer
+ lda R32_mail+5
+ and #$f0
+ sta R32_tmp
+ lda R32_mail+4
+ lsr
+ lsr
+ lsr
+ lsr
+ ora R32_tmp
+ tay
+ lda (R32_ptr),y
+ bne R32_GNoRestore
+ lda R32_mail+4
+ sta R32_px
+ lda R32_mail+5
+ sta R32_py
+ lda R32_mail+6
+ sta R32_angle
+ lda R32_mail+7
+ beq R32_GNoRestore
+ sta R32_health
+R32_GNoRestore
+ lda #0
+ sta R32_mail+4
+ endif
  jmp R32_GNewSweep
 R32_GPlay
  inc R32_sweeps

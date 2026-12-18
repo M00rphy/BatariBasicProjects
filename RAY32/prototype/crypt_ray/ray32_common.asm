@@ -74,6 +74,10 @@ R32_mail0 = R32_mail
 R32_mail1 = R32_mail+1
 R32_mail2 = R32_mail+2
 R32_mail3 = R32_mail+3
+R32_mail4 = R32_mail+4
+R32_mail5 = R32_mail+5
+R32_mail6 = R32_mail+6
+R32_mail7 = R32_mail+7
 
  ifnconst R32_CUSTOM_ASSETS
 R32_CUSTOM_ASSETS = 0

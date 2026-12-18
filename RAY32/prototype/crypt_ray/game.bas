@@ -57,6 +57,12 @@ __NewLevel
  if level >= 4 then gosub LoadLevelB bank4
  ballheight = 6 : CTRLPF = $21
  mus_song = 1 : mus_idx = 0 : mus_timer = 0
+ rem coming back from 3D: __Resume parked the hero pose in tx,ty,cell_t and set blk = 99
+ if blk <> 99 then goto __NoPose
+ player0x = tx : player0y = ty : facing = cell_t : REFP0 = 0
+ if facing = 1 then REFP0 = 8
+ blk = 0
+__NoPose
 
 __Game
  rem TV TYPE switch: B/W = 3D mode, Color = 2D mode (flip it any time)
@@ -167,6 +173,8 @@ end
  level = temp1 / 32 : keys = temp1 / 8 & 3
  tick = 0 : state = 0 : sfx_type = 0 : sfx_timer = 0 : flash = 0 : wait = 0
  scorecolor = $1E
+ rem the mailbox shares RAM with the playfield: copy the pose out before LoadLevel overwrites it
+ tx = R32_mail4 : ty = R32_mail5 : cell_t = R32_mail6 : blk = 99
  goto __NewLevel
 
 Blocked
@@ -920,7 +928,7 @@ R32_CUSTOM_ASSETS = 1
  .byte $2e,$0e,$1e
  ENDM
 R32_CUSTOM_LEVELS = 1
-R32_SLOTS = 5
+R32_SLOTS = 3
 R32_NLEVELS = 3
 
  MAC R32_L0
@@ -938,8 +946,6 @@ R32_MAPW SET 10
  R32_ENEMY 8,1,2
  R32_ENEMY 5,3,2
  R32_ENEMY 1,8,2
- R32_ENEMY 8,8,2
- R32_ENEMY 5,7,2
  R32_MED 8,5
  ENDM
 
@@ -960,8 +966,6 @@ R32_MAPW SET 12
  R32_ENEMY 4,3,2
  R32_ENEMY 10,6,2
  R32_ENEMY 8,1,3
- R32_ENEMY 1,10,3
- R32_ENEMY 7,8,3
  R32_MED 5,6
  R32_MED 10,1
  ENDM
@@ -1077,6 +1081,12 @@ R3DEnter
  if temp1 >= 3 then temp1 = temp1 - 3
  R32_mail0 = temp1 | keys * 8 | level * 32
  R32_mail1 = lives
+ rem same hero, 3D coordinates (corridor row -> map row); health = lives - 155
+ R32_mail4 = player0x + 8
+ temp2 = player0y - 20
+ R32_mail5 = temp2 * 2 + 24
+ R32_mail6 = facing * 16
+ R32_mail7 = lives - 155
  asm
  lda score+1
  sta R32_mail2
@@ -1085,6 +1095,22 @@ R3DEnter
  jmp R32_Reset
 R32_ExitHook
 end
+ rem leaving 3D: park the hero pose in 2D coordinates, health back to lives
+ temp1 = 0
+ if R32_py >= 48 then temp1 = 1
+ if R32_py >= 96 then temp1 = 2
+ R32_mail5 = temp1 * 24 + 20
+ temp2 = R32_px
+ if temp2 < 30 then temp2 = 30
+ temp2 = temp2 - 8
+ if temp2 > 136 then temp2 = 136
+ R32_mail4 = temp2
+ R32_mail6 = 0
+ if R32_angle >= 8 && R32_angle < 24 then R32_mail6 = 1
+ temp2 = R32_health
+ if R32_health < 6 then R32_mail1 = 159 : goto __ExitDone
+ R32_mail1 = temp2 + 155
+__ExitDone
  goto __Resume bank1
  asm
  include "ray32_b3.asm"

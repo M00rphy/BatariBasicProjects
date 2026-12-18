@@ -25,7 +25,13 @@ Level change = set `R32_level`, `R32_status = 1`, `R32_castMode = 0` (verified: 
   the engine leaves 3D when the switch reads Color (it jumps to `R32_ExitHook` -> `goto __Resume bank1`).
 - `R3DEnter` parks lives/level/keys/score in the mailbox `R32_mail0..` (`R32_MAILSIZE` bytes, survives the 3D reset;
   `R32_mail0` bits 0-2 = 3D start level). `__Resume` clears RAM, restores bB defaults and the mailbox values, restarts the level.
-- Not preserved: hero position and enemy state (the level restarts at its spawn point).
+- **Continuity** (needs `R32_SLOTS <= 3`, i.e. an 8-byte mailbox): the hero keeps their place. `mail4..7` carry the pose:
+  2D->3D `px = x+8`, `py = 24 + 2*(y-20)`, `angle = facing*16`, `health = lives-155`; 3D->2D the exit hook snaps `py` to
+  the nearest of the 3 corridors, `x = px-8` (clamped), facing from the angle, `lives = health+155` (health < 6 = game over).
+  The kernel validates the 3D cell (falls back to the spawn if it is a wall) and clears `mail+4` once consumed.
+- Gotcha: the mailbox lives in `var38..var47`, which bB shares with the playfield, so copy it out (`tx,ty,cell_t`) in
+  `__Resume` BEFORE `LoadLevel` overwrites it.
+- Not preserved: enemy state (2D has one foe, 3D has up to 3), pickups on the floor.
 
 ## 4. bB facilities that conflict (measured)
 - `playercolors` kernel option steals missile0 (shots freeze). `64kSC` leaves no room for the ray banks.

@@ -204,7 +204,7 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
     files[key] = text
 common = rename(layout)
 common = re.sub(r'(?m)^R32_(Ray0Call|Ray1Call|GameCall|MainReturn|ResetCall|RadarCall)\s*=.*$', '', common)
-common += "\nR32_mail0 = R32_mail\nR32_mail1 = R32_mail+1\nR32_mail2 = R32_mail+2\nR32_mail3 = R32_mail+3\n"
+common += "\nR32_mail0 = R32_mail\nR32_mail1 = R32_mail+1\nR32_mail2 = R32_mail+2\nR32_mail3 = R32_mail+3\nR32_mail4 = R32_mail+4\nR32_mail5 = R32_mail+5\nR32_mail6 = R32_mail+6\nR32_mail7 = R32_mail+7\n"
 common += "\n ifnconst R32_CUSTOM_ASSETS\nR32_CUSTOM_ASSETS = 0\n endif\n"
 common += "\n ifnconst R32_CUSTOM_LEVELS\nR32_CUSTOM_LEVELS = 0\n endif\n ifnconst R32_NLEVELS\nR32_NLEVELS = 3\n endif\n"
 rx = []

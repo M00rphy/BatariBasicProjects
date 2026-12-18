@@ -1440,7 +1440,13 @@ GEntry
  cmp #1
  beq GInit
  cmp #0
+ if MAILSIZE >= 8
+ bne GNotPlay
+ jmp GPlay
+GNotPlay
+ else
  beq GPlay
+ endif
  jmp MainReturn
 GInit
  lda #24
@@ -1479,6 +1485,37 @@ GInitEnemies
  sta ehp,y
  dey
  bpl GInitEnemies
+ if MAILSIZE >= 8
+ ; Continuity: a host game may leave the hero's pose in the mailbox:
+ ; mail+4 = px (0 = none), mail+5 = py, mail+6 = angle, mail+7 = health
+ lda mail+4
+ beq GNoRestore
+ jsr GMapPointer
+ lda mail+5
+ and #$f0
+ sta tmp
+ lda mail+4
+ lsr
+ lsr
+ lsr
+ lsr
+ ora tmp
+ tay
+ lda (ptr),y
+ bne GNoRestore
+ lda mail+4
+ sta px
+ lda mail+5
+ sta py
+ lda mail+6
+ sta angle
+ lda mail+7
+ beq GNoRestore
+ sta health
+GNoRestore
+ lda #0
+ sta mail+4
+ endif
  jmp GNewSweep
 GPlay
  inc sweeps
