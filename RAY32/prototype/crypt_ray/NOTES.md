@@ -29,4 +29,22 @@ SELECT back to bB, bB game playable afterwards.
 3. Free ROM in banks 9-12 is only ~10 bytes each (kernel + stub block fill them). 13-16 are still free.
 4. RAY32 clears and owns all 128 bytes of RAM: leaving 3D mode reboots bB (state is lost). Persisting
    score/lives across the switch needs a few reserved bytes or Superchip RAM.
-5. Maps and sprites are still the built-in defaults inside the bank asm. Stage 3: make them come from game.bas.
+5. Sprites/textures are still built-in defaults (next step).
+
+## Stage 3a: levels defined in game.bas
+RAY32 no longer ships maps. In `game.bas` (bank 9, inside an `asm` block, before the includes):
+
+    R32_CUSTOM_LEVELS = 1
+    R32_NLEVELS = 3            ; up to 8
+     MAC R32_L0
+    R32_MAPW SET 10            ; real width (radar edges)
+     R32_ROW 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1   ; 16 cells per row, 0 = floor, 1-3 = wall textures; max 16 rows
+     R32_ENEMY 8,8,2           ; cell x, cell y, hp
+     R32_MED 8,5               ; medkit cell
+     ENDM
+
+The engine runs each `R32_Lk` once per table that needs it (ray-bank map pages, enemy/HP/medkit lists,
+radar windows), so the map is written once and the radar is derived from it. Output verified byte-identical
+to the kernel's built-in tables for the three original levels. DASM quirks found: a macro call with fewer
+args than referenced fails ("Not enough args"), and very long macro lines crash dasm.wasm in the listing
+writer -- keep generated lines short.

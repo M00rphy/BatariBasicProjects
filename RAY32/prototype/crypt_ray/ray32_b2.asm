@@ -639,6 +639,157 @@ R32_MRadarWest
  ora #$40
  sta R32_stepx
  jmp R32_MainReturn
+
+ if R32_CUSTOM_LEVELS
+ if R32_NLEVELS > 0
+R32_RadarMap0
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 1
+R32_RadarMap1
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 2
+R32_RadarMap2
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 3
+R32_RadarMap3
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 4
+R32_RadarMap4
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 5
+R32_RadarMap5
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 6
+R32_RadarMap6
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+ if R32_NLEVELS > 7
+R32_RadarMap7
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+R32_MODE SET 5
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ .byte 248,248,248,248,248,248,248,248,248,248,248,248
+ endif
+R32_RadarLo
+ if R32_NLEVELS > 0
+ .byte <R32_RadarMap0
+ endif
+ if R32_NLEVELS > 1
+ .byte <R32_RadarMap1
+ endif
+ if R32_NLEVELS > 2
+ .byte <R32_RadarMap2
+ endif
+ if R32_NLEVELS > 3
+ .byte <R32_RadarMap3
+ endif
+ if R32_NLEVELS > 4
+ .byte <R32_RadarMap4
+ endif
+ if R32_NLEVELS > 5
+ .byte <R32_RadarMap5
+ endif
+ if R32_NLEVELS > 6
+ .byte <R32_RadarMap6
+ endif
+ if R32_NLEVELS > 7
+ .byte <R32_RadarMap7
+ endif
+R32_RadarHi
+ if R32_NLEVELS > 0
+ .byte >R32_RadarMap0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_RadarMap1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_RadarMap2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_RadarMap3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_RadarMap4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_RadarMap5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_RadarMap6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_RadarMap7
+ endif
+R32_RadarRow
+ .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156,168,180
+ else
 R32_RadarMap0
  .byte 248,248,248,248,248,248,248,248,248,248,248,248,248,248,248,248
  .byte 248,248,248,248,248,248,248,248,224,192,128,0,0,8,24,56
@@ -672,6 +823,594 @@ R32_RadarHi
  .byte >R32_RadarMap0,>R32_RadarMap1,>R32_RadarMap2
 R32_RadarRow
  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156,168,180
+ endif
+
+ if R32_CUSTOM_LEVELS
+ if R32_NLEVELS > 0
+ align 256
+R32_GMap0
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 1
+ align 256
+R32_GMap1
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 2
+ align 256
+R32_GMap2
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 3
+ align 256
+R32_GMap3
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 4
+ align 256
+R32_GMap4
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 5
+ align 256
+R32_GMap5
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 6
+ align 256
+R32_GMap6
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+ if R32_NLEVELS > 7
+ align 256
+R32_GMap7
+R32_MODE SET 1
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ ds (16 - R32_ROWS) * 16, 1
+ endif
+R32_GMapHi
+ if R32_NLEVELS > 0
+ .byte >R32_GMap0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_GMap1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_GMap2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_GMap3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_GMap4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_GMap5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_GMap6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_GMap7
+ endif
+ if R32_NLEVELS > 0
+R32_GEnemy0
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP0
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed0
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 1
+R32_GEnemy1
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP1
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed1
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 2
+R32_GEnemy2
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP2
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed2
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 3
+R32_GEnemy3
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP3
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed3
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 4
+R32_GEnemy4
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP4
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed4
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 5
+R32_GEnemy5
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP5
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed5
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 6
+R32_GEnemy6
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP6
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed6
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ ds 3 - R32_NM, 255
+ endif
+ if R32_NLEVELS > 7
+R32_GEnemy7
+R32_MODE SET 3
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ ds 7 - R32_NE, 255
+R32_GHP7
+R32_MODE SET 4
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ ds 7 - R32_NE, 0
+R32_GMed7
+R32_MODE SET 2
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ ds 3 - R32_NM, 255
+ endif
+R32_GEnemyLo
+ if R32_NLEVELS > 0
+ .byte <R32_GEnemy0
+ endif
+ if R32_NLEVELS > 1
+ .byte <R32_GEnemy1
+ endif
+ if R32_NLEVELS > 2
+ .byte <R32_GEnemy2
+ endif
+ if R32_NLEVELS > 3
+ .byte <R32_GEnemy3
+ endif
+ if R32_NLEVELS > 4
+ .byte <R32_GEnemy4
+ endif
+ if R32_NLEVELS > 5
+ .byte <R32_GEnemy5
+ endif
+ if R32_NLEVELS > 6
+ .byte <R32_GEnemy6
+ endif
+ if R32_NLEVELS > 7
+ .byte <R32_GEnemy7
+ endif
+R32_GEnemyHi
+ if R32_NLEVELS > 0
+ .byte >R32_GEnemy0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_GEnemy1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_GEnemy2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_GEnemy3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_GEnemy4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_GEnemy5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_GEnemy6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_GEnemy7
+ endif
+R32_GHPLo
+ if R32_NLEVELS > 0
+ .byte <R32_GHP0
+ endif
+ if R32_NLEVELS > 1
+ .byte <R32_GHP1
+ endif
+ if R32_NLEVELS > 2
+ .byte <R32_GHP2
+ endif
+ if R32_NLEVELS > 3
+ .byte <R32_GHP3
+ endif
+ if R32_NLEVELS > 4
+ .byte <R32_GHP4
+ endif
+ if R32_NLEVELS > 5
+ .byte <R32_GHP5
+ endif
+ if R32_NLEVELS > 6
+ .byte <R32_GHP6
+ endif
+ if R32_NLEVELS > 7
+ .byte <R32_GHP7
+ endif
+R32_GHPHi
+ if R32_NLEVELS > 0
+ .byte >R32_GHP0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_GHP1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_GHP2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_GHP3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_GHP4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_GHP5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_GHP6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_GHP7
+ endif
+R32_GMedLo
+ if R32_NLEVELS > 0
+ .byte <R32_GMed0
+ endif
+ if R32_NLEVELS > 1
+ .byte <R32_GMed1
+ endif
+ if R32_NLEVELS > 2
+ .byte <R32_GMed2
+ endif
+ if R32_NLEVELS > 3
+ .byte <R32_GMed3
+ endif
+ if R32_NLEVELS > 4
+ .byte <R32_GMed4
+ endif
+ if R32_NLEVELS > 5
+ .byte <R32_GMed5
+ endif
+ if R32_NLEVELS > 6
+ .byte <R32_GMed6
+ endif
+ if R32_NLEVELS > 7
+ .byte <R32_GMed7
+ endif
+R32_GMedHi
+ if R32_NLEVELS > 0
+ .byte >R32_GMed0
+ endif
+ if R32_NLEVELS > 1
+ .byte >R32_GMed1
+ endif
+ if R32_NLEVELS > 2
+ .byte >R32_GMed2
+ endif
+ if R32_NLEVELS > 3
+ .byte >R32_GMed3
+ endif
+ if R32_NLEVELS > 4
+ .byte >R32_GMed4
+ endif
+ if R32_NLEVELS > 5
+ .byte >R32_GMed5
+ endif
+ if R32_NLEVELS > 6
+ .byte >R32_GMed6
+ endif
+ if R32_NLEVELS > 7
+ .byte >R32_GMed7
+ endif
+R32_GCount
+ if R32_NLEVELS > 0
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 0
+ R32_L0
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 1
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 1
+ R32_L1
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 2
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 2
+ R32_L2
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 3
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 3
+ R32_L3
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 4
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 4
+ R32_L4
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 5
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 5
+ R32_L5
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 6
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 6
+ R32_L6
+ endif
+ .byte R32_NE
+ endif
+ if R32_NLEVELS > 7
+R32_MODE SET 0
+R32_NE SET 0
+R32_NM SET 0
+R32_ROWS SET 0
+ if R32_NLEVELS > 7
+ R32_L7
+ endif
+ .byte R32_NE
+ endif
+ else
  align 256
 R32_GMap0
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
@@ -760,6 +1499,7 @@ R32_GMedHi
  .byte >R32_GMed0,>R32_GMed1,>R32_GMed2
 R32_GCount
  .byte 1,4,3
+ endif
 R32_GMoveX
  .byte 4,3,3,3,2,2,1,1,0,255,255,254,254,253,253,253
  .byte 252,253,253,253,254,254,255,255,0,1,1,2,2,3,3,3

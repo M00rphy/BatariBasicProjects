@@ -34,10 +34,101 @@ def inline(rel, depth=0):
     return "\n".join(res)
 
 # ---- 1. collect every symbol RAY32 defines --------------------------------
+
+def split_defaults(rel, marker):
+    """Split a defaults/*.inc file into (level-independent head, level-specific tail) at `marker`."""
+    lines = inline(rel).splitlines()
+    i = next(n for n, l in enumerate(lines) if l.strip() == marker)
+    if i > 0 and lines[i - 1].strip() == "align 256":
+        i -= 1
+    return "\n".join(lines[:i]), "\n".join(lines[i:])
+
+NL = 8   # engine supports up to 8 user level macros R32_L0..R32_L7
+
+def run_level(k, mode):
+    return (f"R32_MODE SET {mode}\nR32_NE SET 0\nR32_NM SET 0\nR32_ROWS SET 0\n"
+            f" if R32_NLEVELS > {k}\n R32_L{k}\n endif")
+
+def per_level(fn):
+    return "\n".join(f" if R32_NLEVELS > {k}\n" + fn(k) + "\n endif" for k in range(NL))
+
+def ray_custom(b):
+    """Map pages, medkit lists and pointer tables for ray bank b, driven by the user's R32_Lk macros."""
+    o = []
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\n align 256\nR{b}Map{k}\n{run_level(k, 1)}\n ds (16 - R32_ROWS) * 16, 1\n endif")
+    o.append(f"R{b}MapHi")
+    o += [f" if R32_NLEVELS > {k}\n .byte >R{b}Map{k}\n endif" for k in range(NL)]
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\nR{b}Med{k}\n{run_level(k, 2)}\n ds 3 - R32_NM, 255\n endif")
+    o.append(f"R{b}MedLo")
+    o += [f" if R32_NLEVELS > {k}\n .byte <R{b}Med{k}\n endif" for k in range(NL)]
+    o.append(f"R{b}MedHi")
+    o += [f" if R32_NLEVELS > {k}\n .byte >R{b}Med{k}\n endif" for k in range(NL)]
+    return "\n".join(o)
+
+def game_custom():
+    o = []
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\n align 256\nGMap{k}\n{run_level(k, 1)}\n ds (16 - R32_ROWS) * 16, 1\n endif")
+    o.append("GMapHi")
+    o += [f" if R32_NLEVELS > {k}\n .byte >GMap{k}\n endif" for k in range(NL)]
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\nGEnemy{k}\n{run_level(k, 3)}\n ds 7 - R32_NE, 255\n"
+                 f"GHP{k}\n{run_level(k, 4)}\n ds 7 - R32_NE, 0\n"
+                 f"GMed{k}\n{run_level(k, 2)}\n ds 3 - R32_NM, 255\n endif")
+    for nm in ("Enemy", "HP", "Med"):
+        for sfx, op in (("Lo", "<"), ("Hi", ">")):
+            o.append(f"G{nm}{sfx}")
+            o += [f" if R32_NLEVELS > {k}\n .byte {op}G{nm}{k}\n endif" for k in range(NL)]
+    o.append("GCount")
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\n{run_level(k, 0)}\n .byte R32_NE\n endif")
+    return "\n".join(o)
+
+def radar_custom():
+    o = []
+    for k in range(NL):
+        o.append(f" if R32_NLEVELS > {k}\nRadarMap{k}\n .byte 248,248,248,248,248,248,248,248,248,248,248,248\n{run_level(k, 5)}\n"
+                 " .byte 248,248,248,248,248,248,248,248,248,248,248,248\n endif")
+    o.append("RadarLo")
+    o += [f" if R32_NLEVELS > {k}\n .byte <RadarMap{k}\n endif" for k in range(NL)]
+    o.append("RadarHi")
+    o += [f" if R32_NLEVELS > {k}\n .byte >RadarMap{k}\n endif" for k in range(NL)]
+    return "\n".join(o)
+
+def with_custom(generic, custom, specific):
+    return generic + "\n if R32_CUSTOM_LEVELS\n" + custom + "\n else\n" + specific + "\n endif"
+
+def ray_block(b):
+    gen, spec = split_defaults(f"ray32/defaults/raydata{b}.inc", f"R{b}Map0")
+    return with_custom(gen, ray_custom(b), spec)
+
+ray_blk = re.compile(r' if R32_CUSTOM_ASSETS\n include "raydata(\d)\.inc"\n else\n include "ray32/defaults/raydata\d\.inc"\n endif')
+def ray_src(b):
+    t = read(f"ray32/ray{b}.inc")
+    t, n = ray_blk.subn(lambda m: "\n" + ray_block(b) + "\n", t)
+    assert n == 1
+    return "\n".join(inline_text(t))
+
+def inline_text(t):
+    out_ = []
+    for line in t.splitlines():
+        m = inc.match(line)
+        out_.append(inline(m.group(1)) if m else line)
+    return out_
+
+rad_gen, rad_spec = split_defaults("ray32/defaults/radar.inc", "RadarMap0")
+rad_gen, rad_row = rad_spec.split("RadarRow", 1)[0], "RadarRow" + rad_spec.split("RadarRow", 1)[1]
+gd_spec, gd_gen = split_defaults("ray32/defaults/gamedata.inc", "GMoveX")
+# split_defaults(... "GMoveX") returned (head-before-GMoveX, GMoveX-and-after) -> specific=head
+game_text = (inline("ray32/game.inc") + "\n"
+             + with_custom("", radar_custom() + "\n" + rad_row, inline("ray32/defaults/radar.inc")) + "\n"
+             + with_custom("", game_custom(), gd_spec) + "\n" + gd_gen)
 sources = {
-    "b0": inline("ray32/ray0.inc"),
-    "b1": inline("ray32/ray1.inc"),
-    "b2": inline("ray32/game.inc") + "\n" + inline("ray32/defaults/radar.inc") + "\n" + inline("ray32/defaults/gamedata.inc"),
+    "b0": ray_src(0),
+    "b1": ray_src(1),
+    "b2": game_text,
     "b3": inline("ray32/main.inc"),
 }
 layout = inline("ray32/layout.inc")
@@ -103,6 +194,40 @@ for i, key in enumerate(("b0", "b1", "b2", "b3")):
 common = rename(layout)
 common = re.sub(r'(?m)^R32_(Ray0Call|Ray1Call|GameCall|MainReturn|ResetCall|RadarCall)\s*=.*$', '', common)
 common += "\n ifnconst R32_CUSTOM_ASSETS\nR32_CUSTOM_ASSETS = 0\n endif\n"
+common += "\n ifnconst R32_CUSTOM_LEVELS\nR32_CUSTOM_LEVELS = 0\n endif\n ifnconst R32_NLEVELS\nR32_NLEVELS = 3\n endif\n"
+rx = []
+for x in range(12):
+    t = []
+    for n in range(5):
+        i = x + n - 2
+        t.append(f"({'1' if i < 0 else f'R32_S{i}'}<<{7-n})")
+    rx.append(" .byte " + "|".join(t) + "\n")
+common += """
+ MAC R32_ROW
+ if R32_MODE == 1
+ .byte {1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15},{16}
+ endif
+ if R32_MODE == 5
+""" + "".join(f"R32_C{i} SET {{{i+1}}}\nR32_S{i} SET 1-((R32_MAPW>{i})&&(R32_C{i}==0))\n" for i in range(16)) + "".join(rx) + """
+ endif
+R32_ROWS SET R32_ROWS+1
+ ENDM
+ MAC R32_ENEMY
+ if R32_MODE == 3
+ .byte {1}|({2}<<4)
+ endif
+ if R32_MODE == 4
+ .byte {3}
+ endif
+R32_NE SET R32_NE+1
+ ENDM
+ MAC R32_MED
+ if R32_MODE == 2
+ .byte {1}|({2}<<4)
+ endif
+R32_NM SET R32_NM+1
+ ENDM
+"""
 common += f"\nR32_Ray0Call = ${STUB_AT:04X}\nR32_Ray1Call = ${STUB_AT+6:04X}\nR32_GameCall = ${STUB_AT+12:04X}\n"
 common += f"R32_MainReturn = ${STUB_AT+18:04X}\nR32_ResetCall = ${STUB_AT+22:04X}\nR32_RadarCall = ${STUB_AT+28:04X}\n"
 out.mkdir(parents=True, exist_ok=True)

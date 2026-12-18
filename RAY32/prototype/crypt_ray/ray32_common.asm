@@ -67,6 +67,82 @@ R32_RayCount = 32
 R32_CUSTOM_ASSETS = 0
  endif
 
+ ifnconst R32_CUSTOM_LEVELS
+R32_CUSTOM_LEVELS = 0
+ endif
+ ifnconst R32_NLEVELS
+R32_NLEVELS = 3
+ endif
+
+ MAC R32_ROW
+ if R32_MODE == 1
+ .byte {1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15},{16}
+ endif
+ if R32_MODE == 5
+R32_C0 SET {1}
+R32_S0 SET 1-((R32_MAPW>0)&&(R32_C0==0))
+R32_C1 SET {2}
+R32_S1 SET 1-((R32_MAPW>1)&&(R32_C1==0))
+R32_C2 SET {3}
+R32_S2 SET 1-((R32_MAPW>2)&&(R32_C2==0))
+R32_C3 SET {4}
+R32_S3 SET 1-((R32_MAPW>3)&&(R32_C3==0))
+R32_C4 SET {5}
+R32_S4 SET 1-((R32_MAPW>4)&&(R32_C4==0))
+R32_C5 SET {6}
+R32_S5 SET 1-((R32_MAPW>5)&&(R32_C5==0))
+R32_C6 SET {7}
+R32_S6 SET 1-((R32_MAPW>6)&&(R32_C6==0))
+R32_C7 SET {8}
+R32_S7 SET 1-((R32_MAPW>7)&&(R32_C7==0))
+R32_C8 SET {9}
+R32_S8 SET 1-((R32_MAPW>8)&&(R32_C8==0))
+R32_C9 SET {10}
+R32_S9 SET 1-((R32_MAPW>9)&&(R32_C9==0))
+R32_C10 SET {11}
+R32_S10 SET 1-((R32_MAPW>10)&&(R32_C10==0))
+R32_C11 SET {12}
+R32_S11 SET 1-((R32_MAPW>11)&&(R32_C11==0))
+R32_C12 SET {13}
+R32_S12 SET 1-((R32_MAPW>12)&&(R32_C12==0))
+R32_C13 SET {14}
+R32_S13 SET 1-((R32_MAPW>13)&&(R32_C13==0))
+R32_C14 SET {15}
+R32_S14 SET 1-((R32_MAPW>14)&&(R32_C14==0))
+R32_C15 SET {16}
+R32_S15 SET 1-((R32_MAPW>15)&&(R32_C15==0))
+ .byte (1<<7)|(1<<6)|(R32_S0<<5)|(R32_S1<<4)|(R32_S2<<3)
+ .byte (1<<7)|(R32_S0<<6)|(R32_S1<<5)|(R32_S2<<4)|(R32_S3<<3)
+ .byte (R32_S0<<7)|(R32_S1<<6)|(R32_S2<<5)|(R32_S3<<4)|(R32_S4<<3)
+ .byte (R32_S1<<7)|(R32_S2<<6)|(R32_S3<<5)|(R32_S4<<4)|(R32_S5<<3)
+ .byte (R32_S2<<7)|(R32_S3<<6)|(R32_S4<<5)|(R32_S5<<4)|(R32_S6<<3)
+ .byte (R32_S3<<7)|(R32_S4<<6)|(R32_S5<<5)|(R32_S6<<4)|(R32_S7<<3)
+ .byte (R32_S4<<7)|(R32_S5<<6)|(R32_S6<<5)|(R32_S7<<4)|(R32_S8<<3)
+ .byte (R32_S5<<7)|(R32_S6<<6)|(R32_S7<<5)|(R32_S8<<4)|(R32_S9<<3)
+ .byte (R32_S6<<7)|(R32_S7<<6)|(R32_S8<<5)|(R32_S9<<4)|(R32_S10<<3)
+ .byte (R32_S7<<7)|(R32_S8<<6)|(R32_S9<<5)|(R32_S10<<4)|(R32_S11<<3)
+ .byte (R32_S8<<7)|(R32_S9<<6)|(R32_S10<<5)|(R32_S11<<4)|(R32_S12<<3)
+ .byte (R32_S9<<7)|(R32_S10<<6)|(R32_S11<<5)|(R32_S12<<4)|(R32_S13<<3)
+
+ endif
+R32_ROWS SET R32_ROWS+1
+ ENDM
+ MAC R32_ENEMY
+ if R32_MODE == 3
+ .byte {1}|({2}<<4)
+ endif
+ if R32_MODE == 4
+ .byte {3}
+ endif
+R32_NE SET R32_NE+1
+ ENDM
+ MAC R32_MED
+ if R32_MODE == 2
+ .byte {1}|({2}<<4)
+ endif
+R32_NM SET R32_NM+1
+ ENDM
+
 R32_Ray0Call = $1F90
 R32_Ray1Call = $1F96
 R32_GameCall = $1F9C
