@@ -1,0 +1,82 @@
+rem CRYPT 3D -- a RAY32 game written with the ray32.py front end (python3 tools/ray32.py game.r32)
+rem Everything outside the r32 blocks is plain batari Basic.
+
+r32 colors
+  walls  $9c $4c $6c
+  shade  $96 $46 $66
+  sprites $2e $0e $1e
+end
+
+r32 level
+  map
+    ##########
+    #........#
+    #.22...3.#
+    #.2....3.#
+    #....#...#
+    #....#...#
+    #.3....22#
+    #.3.2....#
+    #...2....#
+    ##########
+  end
+  enemy 8,1 hp 2
+  enemy 5,3 hp 2
+  enemy 1,8 hp 2
+  enemy 8,8 hp 2
+  enemy 5,7 hp 2
+  medkit 8,5
+end
+
+r32 level
+  map
+    ############
+    #.....#....#
+    #.22..#..3.#
+    #..2.....3.#
+    #..2..#....#
+    ###.#####.##
+    #..........#
+    #.33.33.22.#
+    #..........#
+    #.22.##.33.#
+    #.....#....#
+    ############
+  end
+  enemy 4,3 hp 2
+  enemy 1,8 hp 2
+  enemy 10,6 hp 2
+  enemy 8,1 hp 3
+  enemy 1,10 hp 3
+  enemy 10,10 hp 3
+  enemy 7,8 hp 3
+  medkit 5,6
+  medkit 10,1
+end
+
+r32 level
+  map
+    ############
+    #..........#
+    #..........#
+    #..3....3..#
+    #..........#
+    #..........#
+    #..........#
+    #..........#
+    #..3....3..#
+    #..........#
+    #..........#
+    ############
+  end
+  enemy 10,1 hp 2
+  enemy 1,10 hp 2
+  enemy 7,7 hp 20
+  medkit 1,5
+  medkit 10,5
+  medkit 5,10
+end
+
+rem standard first-person logic: move, shoot, medkits, chase, win/lose (or write your own)
+r32 logic default
+end

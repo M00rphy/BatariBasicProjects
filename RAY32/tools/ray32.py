@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""RAY32 middleware: turns a friendly game.r32 into a plain batari Basic game.bas (+ ray32_*.asm).
+
+The bB compiler and libraries are never touched: this only generates the files that bB compiles.
+    python3 ray32.py game.r32 [-o outdir]
+"""
+import re, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KERNEL = HERE.parent / "kernel" / "ray32"
+
+def fail(msg, line=None):
+    sys.exit(f"ray32: error{f' (line {line})' if line else ''}: {msg}")
+
+# ---------- default sprite pages (used for anything the game does not redefine) ----------
+def default_pages():
+    t = (KERNEL / "defaults" / "sprites.inc").read_text()
+    pages = {}
+    for pg in re.split(r"\n align 256\n", "\n" + t)[1:]:
+        lines = pg.strip().splitlines()
+        pages[lines[0].strip()] = [int(x) for l in lines[1:] for x in l.split(".byte")[1].split(",")]
+    return pages
+
+PAGE = {"enemy0": "SpriteVel", "enemy1": "SpriteSkull", "enemy2": "SpriteKing", "medkit": "SpriteMed"}
+
+def emit_page(name, data):
+    o = [f" R32_PAGE R32_{name}"]
+    i = 0
+    while i < 256:
+        if data[i] == 0:
+            i += 1; continue
+        j = i
+        while j < 256 and not (data[j] == 0 and all(d == 0 for d in data[j:j + 8])):
+            j += 1
+        while data[j - 1] == 0:
+            j -= 1
+        o.append(f" R32_AT {i}\n .byte " + ",".join(map(str, data[i:j])))
+        i = j
+    o.append(" R32_PAGEEND")
+    return "\n".join(o)
+
+def art_bytes(rows, ln):
+    out = []
+    for r in rows:
+        r = r.strip()
+        if len(r) != 8 or set(r) - set(".X#xo0"):
+            fail("sprite rows are 8 characters of '.' and 'X'", ln)
+        out.append(int("".join("1" if c in "X#x" else "0" for c in r), 2))
+    return out
+
+# ---------- parser ----------
+def parse(text):
+    user, levels, sprites, colors, logic = [], [], {}, {}, None
+    lines = text.splitlines()
+    i = 0
+    def block(i):
+        body, depth = [], 0
+        i += 1
+        while i < len(lines):
+            t = lines[i].strip().lower()
+            if t == "end":
+                if depth == 0: break
+                depth -= 1
+            elif t == "map":
+                depth += 1
+            body.append((i + 1, lines[i])); i += 1
+        if i >= len(lines): fail("block is missing its 'end'", i)
+        return body, i + 1
+    while i < len(lines):
+        raw = lines[i]; w = raw.split()
+        if not w or w[0].lower() != "r32":
+            user.append(" " + raw if re.match(r"rem\b", raw) else raw); i += 1; continue
+        kind = w[1].lower() if len(w) > 1 else ""
+        if kind == "level":
+            body, i2 = block(i)
+            lv = {"map": [], "enemies": [], "meds": []}
+            j = 0
+            while j < len(body):
+                ln, l = body[j]; t = l.split()
+                if not t: j += 1; continue
+                if t[0] == "map":
+                    j += 1
+                    while j < len(body) and body[j][1].strip().lower() != "end":
+                        if body[j][1].strip(): lv["map"].append((body[j][0], body[j][1].strip()))
+                        j += 1
+                    j += 1
+                elif t[0] == "enemy":
+                    m = re.fullmatch(r"enemy\s+(\d+)\s*,\s*(\d+)(?:\s+hp\s+(\d+))?", l.strip())
+                    if not m: fail("use: enemy x,y hp N", ln)
+                    lv["enemies"].append((int(m[1]), int(m[2]), int(m[3] or 2), ln)); j += 1
+                elif t[0] == "medkit":
+                    m = re.fullmatch(r"medkit\s+(\d+)\s*,\s*(\d+)", l.strip())
+                    if not m: fail("use: medkit x,y", ln)
+                    lv["meds"].append((int(m[1]), int(m[2]), ln)); j += 1
+                else:
+                    fail(f"unknown level line '{l.strip()}'", ln)
+            levels.append(lv); i = i2
+        elif kind == "sprite":
+            if len(w) < 4: fail("use: r32 sprite <enemy0|enemy1|enemy2|medkit> <far|near>", i + 1)
+            body, i2 = block(i)
+            if w[2] not in PAGE or w[3] not in ("far", "near"): fail("sprite names: enemy0 enemy1 enemy2 medkit, then far|near", i + 1)
+            sprites[(w[2], w[3])] = art_bytes([l for _, l in body if l.strip()], i + 1); i = i2
+        elif kind == "colors":
+            body, i2 = block(i)
+            for ln, l in body:
+                t = l.split(None, 1)
+                if not t: continue
+                if t[0] not in ("walls", "shade", "sprites"): fail("colors lines: walls / shade / sprites", ln)
+                colors[t[0]] = [v.strip() for v in re.split(r"[,\s]+", t[1].strip()) if v.strip()]
+            i = i2
+        elif kind == "logic":
+            body, i2 = block(i)
+            logic = "default" if (len(w) > 2 and w[2].lower() == "default") else "\n".join(l for _, l in body)
+            i = i2
+        else:
+            fail(f"unknown directive 'r32 {kind}'", i + 1)
+    return user, levels, sprites, colors, logic
+
+# ---------- generation ----------
+def gen_levels(levels):
+    if not 1 <= len(levels) <= 8: fail("a game needs 1 to 8 levels")
+    o = ["R32_CUSTOM_LEVELS = 1", f"R32_NLEVELS = {len(levels)}", ""]
+    for k, lv in enumerate(levels):
+        if not lv["map"]: fail(f"level {k + 1} has no map")
+        if len(lv["map"]) > 16: fail(f"level {k + 1}: map has more than 16 rows")
+        if len(lv["enemies"]) > 7: fail(f"level {k + 1}: more than 7 enemies")
+        width = max(len(r) for _, r in lv["map"])
+        if width > 16: fail(f"level {k + 1}: map wider than 16 cells")
+        o.append(f" MAC R32_L{k}\nR32_MAPW SET {width}")
+        for ln, r in lv["map"]:
+            cells = []
+            for c in r:
+                if c in ".0 ": cells.append("0")
+                elif c in "#1": cells.append("1")
+                elif c in "23": cells.append(c)
+                else: fail(f"map characters: '.' floor, '#' or 1-3 wall (got '{c}')", ln)
+            cells += ["1"] * (16 - len(cells))
+            o.append(" R32_ROW " + ",".join(cells))
+        rows = len(lv["map"])
+        for x, y, hp, ln in lv["enemies"]:
+            if y >= rows or x >= len(lv["map"][y][1]) or lv["map"][y][1][x] not in ".0": fail(f"level {k + 1}: enemy at {x},{y} is not on a floor cell", ln)
+            o.append(f" R32_ENEMY {x},{y},{hp}")
+        for x, y, ln in lv["meds"]:
+            if y >= rows or x >= len(lv["map"][y][1]) or lv["map"][y][1][x] not in ".0": fail(f"level {k + 1}: medkit at {x},{y} is not on a floor cell", ln)
+            o.append(f" R32_MED {x},{y}")
+        o.append(" ENDM\n")
+    return "\n".join(o)
+
+def gen_assets(sprites, colors, nlev):
+    pages = default_pages()
+    for (name, size), rows in sprites.items():
+        base = PAGE[name] + ("Far" if size == "far" else "Near")
+        if len(rows) not in (8, 16): fail(f"sprite {name} {size}: use 8 or 16 rows")
+        data = pages[base][:]
+        for n in range(80, 96): data[n] = 0
+        if size == "near" and len(rows) == 8: rows = [r for r in rows for _ in (0, 1)]
+        for n, b in enumerate(rows): data[80 + n] = b
+        pages[base] = data
+    # a 'far' sprite without a 'near' gets a doubled near automatically
+    for (name, size), rows in list(sprites.items()):
+        if size == "far" and (name, "near") not in sprites and len(rows) == 8:
+            base = PAGE[name] + "Near"
+            data = pages[base][:]
+            for n in range(80, 96): data[n] = 0
+            for n, b in enumerate([r for r in rows for _ in (0, 1)]): data[80 + n] = b
+            pages[base] = data
+    o = ["R32_CUSTOM_ASSETS = 1", " MAC R32_SPRITES"]
+    o += [emit_page(n, d) for n, d in pages.items()]
+    o.append(" ENDM")
+    def lst(key, dflt):
+        v = colors.get(key, dflt)
+        if len(v) < nlev: v = (v * nlev)[:nlev]
+        return ",".join(x if x.startswith("$") else "$" + x for x in v)
+    o += [f" MAC R32_WALLCOLORS\n .byte {lst('walls', ['9c','4c','6c'])}\n ENDM",
+          f" MAC R32_WALLDARKS\n .byte {lst('shade', ['96','46','66'])}\n ENDM",
+          f" MAC R32_SPRITECOLORS\n .byte {lst('sprites', ['2e','0e','1e'])}\n ENDM"]
+    return "\n".join(o)
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
+    src = Path(args[0]); out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
+    out.mkdir(parents=True, exist_ok=True)
+    user, levels, sprites, colors, logic = parse(src.read_text())
+    if not levels: fail("no 'r32 level' blocks found")
+    if logic is None: logic = "default"
+    if logic == "default":
+        logic = (HERE / "templates" / "logic_default.bas").read_text().replace("@LAST@", str(len(levels) - 1))
+    user_code = "\n".join(user).strip("\n")
+    if "set romsize" not in user_code: user_code = " set romsize 64k\n" + user_code
+    if not re.search(r"\bR32Start\b", user_code):
+        user_code += "\n rem RAY32: start the 3D engine\n goto R32Start bank12"
+    used = {int(n) for n in re.findall(r"(?m)^\s*bank\s+(\d+)", user_code)} | {1}
+    spare = [f" bank {n}\n rem (free bank {n})\n" for n in range(2, 9) if n not in used]
+    if any(n > 8 and n < 13 for n in used): fail("banks 9-12 are used by the RAY32 engine; keep your own code in banks 1-8 and 13-16")
+    gen = [
+        user_code, "", *spare,
+        " rem ================================================================",
+        " rem  Generated by ray32.py -- the RAY32 3D engine lives in banks 9-12",
+        " bank 9", " asm", gen_levels(levels), gen_assets(sprites, colors, len(levels)),
+        " include \"ray32_common.asm\"", " include \"ray32_b0.asm\"", "end",
+        " bank 10", " asm", " include \"ray32_b1.asm\"", "end",
+        " bank 11", " asm", "R32_UserCallback", "end", logic,
+        " asm", " include \"ray32_b2.asm\"", "end",
+        " bank 12", "R32Start", " asm", " jmp R32_Reset", "end",
+        " asm", " include \"ray32_b3.asm\"", "end", ""]
+    (out / "game.bas").write_text("\n".join(gen))
+    subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL)
+    print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels). Compile game.bas with batari Basic / Atari Dev Studio.")
+
+main()
