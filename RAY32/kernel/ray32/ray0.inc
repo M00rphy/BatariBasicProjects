@@ -359,24 +359,25 @@ R0Wall
  ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
  stx paircount
  ifconst R32_FX
- ; wall joints: paircount = 0 (column stippled) when the ray hit within 1/8 cell of the next grid
- ; line of the other axis, so the seams stay on the wall as you move
+ ; block edges: paircount = 0 (column stippled) on the first ray that sees another block or another
+ ; face than the ray before it. SC 66 keeps that block; only a full recast goes left to right.
  txa
- eor #1
+ lsr
+ ror ; bit 7 = side
+ ora cell
  tax
- lda tx,x ; tx, ty and dx, dy are neighbours
- sec
- sbc hit
- cmp #32
- bcs R0JointSet
- asl
- asl
- asl
- cmp dx,x
-R0JointSet
+ lda castMode
+ bne R0EdgeNo
+ lda ray
+ beq R0EdgeNo
+ cpx SC_R+66
+ beq R0EdgeNo
  lda #0
- rol ; carry: 1 = plain column
+ .byte $2c ; BIT abs: skip the next load
+R0EdgeNo
+ lda #1
  sta paircount
+ stx SC_W+66
  endif
  ldx hit
  ifconst R32_FX
