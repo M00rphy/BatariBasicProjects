@@ -10,7 +10,7 @@
 	draw_space 4
 	draw_48x2_2
 	draw_space 4
-	draw_48x1_2
+	draw_48x2_3
  ENDM
 
  ; minikernel choices are:
