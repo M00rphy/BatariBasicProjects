@@ -300,7 +300,7 @@ def gen_levels(levels):
     for k, lv in enumerate(levels):
         x, y, a, ln = lv.get("start", (1, 1, 0, None))
         if y >= len(lv["map"]) or x >= len(lv["map"][y][1]) or lv["map"][y][1][x] not in ".0": fail(f"level {k + 1}: the player start {x},{y} is not on a floor cell (use: start x,y)", ln)
-        starts.append((x * 16 + 8, y * 16 + 8, a))
+        starts.append((x * 16 + 8, y * 16 + 8, a * 2 if FX.get("on") else a))   # r32 fx has 64 headings
     o.append(" MAC R32_STARTS")
     for n, name in enumerate(("R32_StartX", "R32_StartY", "R32_StartA")):
         o.append(f"{name}\n .byte " + ",".join(str(v[n]) for v in starts))

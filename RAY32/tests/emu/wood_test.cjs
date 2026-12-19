@@ -50,7 +50,7 @@ const lit = (file, x0, x1, y0, y1) => {              // 1 = white pixel, rows y0
 T('minimap: a distinct arrow for each heading (right way round) and the map itself does not change', () => {
   const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'r32map-')), arrow = {}, map = {};
   e.poke('R32_px', 3 * 16 + 8); e.poke('R32_py', 3 * 16 + 8);
-  for (const [name, a] of [['E', 0], ['S', 8], ['W', 16], ['N', 24]]) {
+  for (const [name, a] of [['E', 0], ['S', 16], ['W', 32], ['N', 48]]) {
     e.poke('R32_angle', a); e.frames(8); const f = dir + '/' + name + '.ppm'; e.image(f);
     arrow[name] = lit(f, 0, 16, -1, 0); map[name] = lit(f, 20, 40, -1, 0).join('|');
   }
@@ -64,7 +64,7 @@ T('minimap: a distinct arrow for each heading (right way round) and the map itse
 });
 T('distant walls do not flicker while standing still (14 frames, 6 spots)', () => {
   const snap = () => Array.from({ length: 60 }, (_, i) => e.mem(0x80 + i)).join(',');
-  for (const [cx, cy, a] of [[4, 2, 12], [4, 1, 8], [4, 2, 4], [5, 1, 8], [1, 1, 8], [1, 1, 0]]) {
+  for (const [cx, cy, a] of [[4, 2, 24], [4, 1, 16], [4, 2, 8], [5, 1, 16], [1, 1, 16], [1, 1, 0]]) {
     e.poke('R32_px', cx * 16 + 8); e.poke('R32_py', cy * 16 + 8); e.poke('R32_angle', a); e.frames(14);
     let prev = snap(), changes = 0; for (let f = 0; f < 14; f++) { e.frames(1); const s = snap(); if (s !== prev) changes++; prev = s; }
     assert(changes === 0, `the walls changed in ${changes} of 14 frames at cell ${cx},${cy} heading ${a}`);
@@ -76,7 +76,7 @@ T('every ray sweep finishes (no freeze): all floor cells of level 1, 8 headings,
   let slow = 0, slowAt = '';
   for (let cy = 1; cy < 9; cy++) for (let cx = 1; cx < 9; cx++) {
     if (map[cy][cx] !== '.') continue;
-    for (const a of [0, 4, 8, 12, 16, 20, 24, 28]) {
+    for (const a of [0, 9, 16, 25, 32, 41, 48, 57]) {
       e.poke('R32_health', 99); e.poke('R32_px', cx * 16 + 8); e.poke('R32_py', cy * 16 + 8); e.poke('R32_angle', a); e.poke('R32_castMode', 0); e.poke('R32_ray', 0);
       const s0 = e.mem('R32_sweeps'); let f = 0; while (f < 60 && e.mem('R32_sweeps') === s0) { e.frames(1); f++; }
       if (f > slow) { slow = f; slowAt = `${cx},${cy} heading ${a}`; }

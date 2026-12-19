@@ -436,7 +436,11 @@ WVLoop
  cmp #RayCount
  bcs WDone
  lda angle
+ ifconst R32_FX
+ and #32 ; 64 headings
+ else
  and #16
+ endif
  bne WVSecond
  jsr Ray0Call
  jmp WVLoop
@@ -485,7 +489,11 @@ WorkOne
  cmp #RayCount
  bcs WGame
  lda angle
+ ifconst R32_FX
+ and #32 ; 64 headings
+ else
  and #16
+ endif
  bne WRay1
  jsr Ray0Call
  jmp WOLoop

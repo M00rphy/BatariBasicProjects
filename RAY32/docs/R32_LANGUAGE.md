@@ -88,6 +88,11 @@ python3 tools/ray32.py game.r32 [-o outdir]
 Writes `game.bas` and `ray32_common.asm`, `ray32_b0.asm` ... `ray32_b3.asm` into the output directory (default: beside
 the source). Keep those files together when compiling.
 
+## Headings (`r32 fx`)
+
+`R32_angle` has 64 steps per turn (0 = east, 16 = south; without `r32 fx` there are 32) and `R32Move` moves half as far
+per call. Set `R32_castMode = 0` so every ray is recast and the whole view changes together.
+
 ## The player start
 
 In an `r32 level` block, `start x,y` places the player on that floor cell, optionally followed by `east`, `south`, `west`

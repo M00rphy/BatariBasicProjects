@@ -244,10 +244,18 @@ GTrigger
  jmp game ; bB-generated game policy, called at a completed ray sweep.
 R32Move
 .R32Move
+ ifconst R32_FX
+ lda angle
+ and #63
+ sta angle
+ lsr
+ tax
+ else
  lda angle
  and #31
  sta angle
  tax
+ endif
  lda SWCHA
  and #$10
  beq GMoving
@@ -523,7 +531,9 @@ FAs
  lda angle
  asl
  asl
+ ifnconst R32_FX
  asl
+ endif
  sta mask
  lda tmp
  sec
@@ -900,8 +910,14 @@ MRadarLoop
  ; 11 bytes per heading in RadarArrow, order east, south, west, north.
  lda angle
  clc
+ ifconst R32_FX
+ adc #8
+ and #63
+ lsr
+ else
  adc #4
  and #31
+ endif
  lsr
  lsr
  lsr

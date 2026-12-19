@@ -96,7 +96,8 @@ Aim2D
  sta target
  lda angle
  clc
- adc #4
+ adc #8
+ lsr
  lsr
  lsr
  lsr
@@ -399,7 +400,8 @@ K2PL
  bne K2NoMe
  lda angle
  clc
- adc #4
+ adc #8
+ lsr
  lsr
  lsr
  lsr
@@ -474,7 +476,7 @@ POS2 = 3
 POS2R = 39
 FILL2D = 35
 DirBit .byte $80,$20,$40,$10   ; right, down, left, up
-DirAngle .byte 0,8,16,24
+DirAngle .byte 0,16,32,48
 DirStep .byte 1,16,255,240
 Bit2D .byte 1,2,4
 IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed,<IExit,<IKey

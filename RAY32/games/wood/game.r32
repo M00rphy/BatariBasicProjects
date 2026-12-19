@@ -485,15 +485,11 @@ RPlay
   gosub RShoot
   if R32_status > 0 then goto RHud
 RTurn
-  rem cast modes: 1 = unchanged, 2/3 = turned left/right, 0 = recast all
-  R32_castMode = 1
-  if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
-  if !joy0right then goto RHeading
-  R32_angle = R32_angle + 1
-  if R32_castMode = 2 then R32_castMode = 1 : goto RHeading
-  R32_castMode = 3
-RHeading
-  R32_angle = R32_angle & 31
+  rem 64 headings. cast mode 0 = every ray is recast, so the whole view changes together
+  R32_castMode = 0
+  if joy0left then R32_angle = R32_angle - 1
+  if joy0right then R32_angle = R32_angle + 1
+  R32_angle = R32_angle & 63
   gosub R32Move
   goto RItems
 

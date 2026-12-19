@@ -1,6 +1,42 @@
 R0Entry
  ; Two 256-entry pages per table: 8 headings × 32 rays.
  ; Direct addressing replaces repeated indirect-pointer construction.
+ ifconst R32_FX
+ ; 64 headings from the 32-heading tables: the in-between one is the same rays, four places along
+ lda angle
+ lsr
+ sta tmp ; table heading
+ lda ray
+ bcc R0Index
+ adc #3 ; carry set: + 4
+ cmp #32
+ bcc R0Index
+ lda tmp
+ and #15
+ cmp #15
+ beq R0Edge ; the next heading is in the other bank: repeat the last ray
+ inc tmp
+ lda ray
+ sec
+ sbc #4
+ jmp R0Index
+R0Edge
+ lda #31
+R0Index
+ sta inv
+ lda tmp
+ and #7
+ asl
+ asl
+ asl
+ asl
+ asl
+ ora inv
+ tay
+ lda tmp
+ and #8
+ bne R0HighDir
+ else
  lda angle
  and #7
  asl
@@ -13,6 +49,7 @@ R0Entry
  lda angle
  and #8
  bne R0HighDir
+ endif
  lda R0X,y
  sta hit
  lda R0Y,y
@@ -424,10 +461,16 @@ R0Resample
  sta ray
 R0Return
  jmp MainReturn
+ ifnconst R32_FX
 R0CenterDistance
  .byte 16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
+ endif
  if R32_CUSTOM_ASSETS
  include "raydata0.inc"
  else
  include "ray32/defaults/raydata0.inc"
+ endif
+ ifconst R32_FX ; after the page-aligned tables: the code above needs the room
+R0CenterDistance
+ .byte 16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
  endif
