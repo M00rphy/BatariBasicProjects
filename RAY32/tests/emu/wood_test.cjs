@@ -40,27 +40,12 @@ T('end screens draw with ' + LINES + '-line frames', () => {
 e.poke('R32_level', 0); e.poke('R32_status', 1); e.frames(10); e.poke('R32_health', 100);
 const lit = (file, x0, x1, y0, y1) => {              // 1 = white pixel, rows y0..y1-1, columns x0..x1-1
   const b = require('fs').readFileSync(file), hdr = b.indexOf('255\n') + 4, rows = [];
-  if (y0 < 0) {                                       // y0 < 0: find the top of the radar strip (first white pixel in the arrow columns, below line 150)
-    y0 = 150; const white = (x, y) => { const i = hdr + (y * 160 + x) * 3; return b[i] > 200 && b[i + 1] > 200 && b[i + 2] > 200; };
-    while (y0 < 300 && ![...Array(16).keys()].some(x => white(x, y0))) y0++; y1 = y0 + 18;   // 9 entries of two lines
-  }
   for (let y = y0; y < y1; y++) { let r = ''; for (let x = x0; x < x1; x++) { const i = hdr + (y * 160 + x) * 3; r += (b[i] > 200 && b[i + 1] > 200 && b[i + 2] > 200) ? '#' : '.'; } rows.push(r); }
   return rows;
 };
-T('minimap: a distinct arrow for each heading (right way round) and the map itself does not change', () => {
-  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'r32map-')), arrow = {}, map = {};
-  e.poke('R32_px', 3 * 16 + 8); e.poke('R32_py', 3 * 16 + 8);
-  for (const [name, a] of [['E', 0], ['S', 16], ['W', 32], ['N', 48]]) {
-    e.poke('R32_angle', a); e.frames(8); const f = dir + '/' + name + '.ppm'; e.image(f);
-    arrow[name] = lit(f, 0, 16, -1, 0); map[name] = lit(f, 20, 40, -1, 0).join('|');
-  }
-  const flipV = r => r.slice().reverse().join('|'), flipH = r => r.map(l => l.split('').reverse().join('')).join('|');
-  const n = Object.values(arrow).map(r => r.join('').split('#').length - 1);
-  assert(n.every(c => c > 40), 'an arrow is missing (lit pixels: ' + n.join(',') + ')');
-  assert(new Set(Object.values(arrow).map(r => r.join('|'))).size === 4, 'two headings draw the same arrow');
-  assert(flipV(arrow.N) === arrow.S.join('|'), 'south is not the mirror image of north');
-  assert(flipH(arrow.E) === arrow.W.join('|'), 'west is not the mirror image of east');
-  assert(new Set(Object.values(map)).size === 1, 'the map changes when only the heading changes');
+T('no corner radar: the strip left of the weapon stays empty (SELECT shows the whole map)', () => {
+  const f = require('os').tmpdir() + '/r32strip.ppm';
+  for (const a of [0, 16, 32, 48]) { e.poke('R32_px', 56); e.poke('R32_py', 56); e.poke('R32_angle', a); e.frames(8); e.image(f); assert(!lit(f, 0, 40, ...(process.env.STD === 'PAL' ? [198, 214] : [174, 190]))   /* the weapon strip */.join('').includes('#'), 'something is drawn where the radar was'); }
 });
 T('distant walls do not flicker while standing still (14 frames, 6 spots)', () => {
   const snap = () => Array.from({ length: 60 }, (_, i) => e.mem(0x80 + i)).join(',');

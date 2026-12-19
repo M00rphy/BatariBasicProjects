@@ -99,7 +99,9 @@ MNoView
  endif
  jsr SetupSprites
  jsr WorkVBlank
+ ifnconst R32_FX ; with r32 fx there is no corner radar: SELECT shows the whole map
  jsr RadarCall
+ endif
  jsr SetupPointers
  ifconst R32_FX
  lda #9 ; weapon rows: one less while firing (it sits one row lower)
@@ -117,10 +119,6 @@ MRows
  clc
  adc #11
  sta tmp
- lda row ; and the arrow copy that lines up with them: 44 - 11 bytes on
- clc
- adc #33
- sta row
  ldy #11
 MRowsOne
  sty stepy
@@ -273,7 +271,8 @@ MWeapon
  sta WSYNC
  endif
 MWeaponNormal
- ; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
+  ifnconst R32_FX
+; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
  lda row
  clc
  adc #<RadarArrow
@@ -281,23 +280,35 @@ MWeaponNormal
  lda #>RadarArrow
  adc #0
  sta ptr2+1
+ endif
  ifconst R32_GUN2 ; first row of the weapon tables, chosen in vertical blank
  ldy stepy
  else
  ldy #0
  endif
 MWeaponRow
+ ifnconst R32_FX
  ldx TorchRadarRow,y
  stx ENAM0
+ endif
  sta WSYNC
  lda #$02
  sta COLUBK
  lda #$0e
  sta COLUPF
+ ifconst R32_FX
+ lda #0
+ bit tmp
+ sta PF0
+ lda #0
+ nop
+ sta PF1
+ else
  lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
+ endif
  lda TorchL,y
  sta PF2
  lda (ptr),y
@@ -312,10 +323,19 @@ MWeaponRow
  sta COLUBK
  lda #$0e
  sta COLUPF
+ ifconst R32_FX
+ lda #0
+ bit tmp
+ sta PF0
+ lda #0
+ nop
+ sta PF1
+ else
  lda (ptr2),y
  sta PF0
  lda dx,x
  sta PF1
+ endif
  lda TorchL,y
  sta PF2
  lda (ptr),y
@@ -814,6 +834,7 @@ TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
  ; 4x5 cells on PF0 (bit 4..7 = pixels 0-3, 4-7, 8-11, 12-15); the map starts at pixel 20, so a gap separates them.
  ; 11 bytes per heading (E, S, W, N): the 11 double-scanline entries of the weapon strip, two per cell row.
  ; (A page crossing costs one cycle on some lines; the two nops removed from each line leave room for it.)
+ ifnconst R32_FX
 RadarArrow
  ifconst R32_FX ; the FX strip shows 9 entries, not 11: arrows drawn to fit
  .byte $40,$c0,$c0,$f0,$f0,$f0,$c0,$c0,$40,0,0 ; east
@@ -831,4 +852,5 @@ RadarArrow
  .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south
  .byte $20,$20,$30,$30,$f0,$f0,$30,$30,$20,$20,0 ; west
  .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,$60,0 ; north
+ endif
  endif

@@ -93,6 +93,10 @@ the source). Keep those files together when compiling.
 `R32_angle` has 64 steps per turn (0 = east, 16 = south; without `r32 fx` there are 32) and `R32Move` moves half as far
 per call. Set `R32_castMode = 0` so every ray is recast and the whole view changes together.
 
+## No corner radar (`r32 fx`)
+
+The FX engine draws no minimap next to the weapon; SELECT shows the whole level instead.
+
 ## The player start
 
 In an `r32 level` block, `start x,y` places the player on that floor cell, optionally followed by `east`, `south`, `west`
