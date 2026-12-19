@@ -158,8 +158,9 @@ def pal_main(t):
     t, n = re.subn(r"(?m)^ lda #\$(ce|02|0e|1c|44|4a)$", lambda m: " lda #$%02x" % to_pal(int(m.group(1), 16)), t); assert n >= 7, n   # the rest of the colours come from the game file, already translated
     for old_, new_ in ((" lda #43\n sta TIM64T", f" lda #{PAL_VBLANK}\n sta TIM64T"), (" lda #37\n sta TIM64T", f" lda #{PAL_OVERSCAN}\n sta TIM64T")):
         assert t.count(old_) == 1, old_; t = t.replace(old_, new_)
-    for old_, new_ in ((" lda #40\n sta TIM64T", f" lda #{PAL_FX_VBLANK}\n sta TIM64T"), (" lda #39\n sta TIM64T", f" lda #{PAL_FX_OVERSCAN}\n sta TIM64T")):
-        assert t.count(old_) == 1, old_; t = t.replace(old_, new_)      # the r32 fx timers
+    for old_, new_ in ((" lda #40\n bne MVBSet", f" lda #{PAL_FX_VBLANK}\n bne MVBSet"), (" lda #68\nMVBSet", f" lda #{PAL_FX_VBLANK + 27}\nMVBSet"),
+                       (" lda #39\n bne MOSSet", f" lda #{PAL_FX_OVERSCAN}\n bne MOSSet"), (" lda #66\nMOSSet", f" lda #{PAL_FX_OVERSCAN + 27}\nMOSSet")):
+        assert t.count(old_) == 1, old_; t = t.replace(old_, new_)      # the r32 fx timers (2D map / 3D view)
     return t
 
 def main_src():

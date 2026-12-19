@@ -123,7 +123,7 @@ def level_data(levels, colors, out, sprites, art):
     hud = num("hud", ["1e", "0e", "04"]); mp = num("map", ["8a", "0e", "46", "ca", "1e"])
     if len(hud) != 3: raise SystemExit("ray32: error: colors hud: left, right, background")
     if len(mp) != 5: raise SystemExit("ray32: error: colors map: enemy0 enemy1 enemy2 medkit player")
-    _w(out / "fxdata0.inc", _tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
+    _w(out / "fxdata0.inc", _tab("LevelHue", hue) + _tab("TexLum", [art.get("texture", TEXTURE)[(27 - y if y < 28 else y - 28) * 40 // 28] for y in range(56)])
         + "".join(f"HudColor{k} = ${v:02x}\n" for k, v in zip("LRB", hud)) + f"MeColor = ${mp[4]:02x}\n")
     if len(levels) > 3: raise SystemExit("ray32: error: r32 fx supports up to 3 levels")
     for k in range(3):

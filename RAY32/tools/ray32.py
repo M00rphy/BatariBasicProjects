@@ -377,12 +377,12 @@ def gen_assets(sprites, colors, nlev):
         # first walking frame from the top of the page, second one 176 bytes on; the end-screen text stays at 128
         for look, name in enumerate(("enemy0", "enemy1", "enemy2")):
             data = pages[PAGE[name] + "Near"]
-            scale = 4 if FX.get("wide") == look else 3
+            scale = 3 if FX.get("wide") == look else 2
             page = [0] * 256
             page[128:160] = data[128:160]
             for base, art in ((0, data[80:96]), (176, data[186:202])):
                 tall = [b for b in art for _ in range(scale)]
-                at = base + 40 - 8 * scale
+                at = base + 28 - 8 * scale
                 page[at:at + len(tall)] = tall
             pages[PAGE[name] + "Near"] = page
     o = ["R32_CUSTOM_ASSETS = 1", " MAC R32_SPRITES"]
@@ -412,6 +412,7 @@ def gen_assets(sprites, colors, nlev):
     w_ = ART.get("weapon") or list(zip(*(table(n) for n in ("TorchL", "TorchR", "TorchColor", "TorchColorFlash"))))
     cols = list(zip(*w_))
     if FX.get("on") and ART.get("weapon2"): cols = [a + b for a, b in zip(cols, zip(*ART["weapon2"]))]
+    if FX.get("on"): sky = [sky[i * 80 // 56] for i in range(56)]   # the r32 fx view has 56 rows
     for mac, vals in (("R32_SKY", sky), ("R32_TORCHL", cols[0]), ("R32_TORCHR", cols[1]), ("R32_TORCHC", [pal(c) for c in cols[2]]), ("R32_TORCHF", [pal(c) for c in cols[3]])):
         lines = "".join(" .byte " + ",".join(f"${v:02x}" for v in vals[i:i + 16]) + "\n" for i in range(0, len(vals), 16))
         o.append(f" MAC {mac}\n{lines} ENDM")   # short lines: DASM truncates long ones inside a macro

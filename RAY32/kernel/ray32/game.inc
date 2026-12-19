@@ -208,7 +208,11 @@ GPlain
  sta s1x
  lda #1
  sta s1size
+ ifconst R32_FX
+ lda #31 ; first view row of an item on the floor (56-row view)
+ else
  lda #44
+ endif
  ifconst R32_KEYS
  sec
  sbc tmp
@@ -219,7 +223,11 @@ GPlain
  bcs GTrigger
  lda #2
  sta s1size
+ ifconst R32_FX
+ lda #33
+ else
  lda #46
+ endif
  ifconst R32_KEYS
  sec
  sbc tmp

@@ -90,7 +90,7 @@ TXKey
  sta SC_W+SCIndex
 TXGo
  ldy SC_R+SCIndex
- cpy #79
+ cpy #56
  bcs TXDone
  ldx level
  lda LevelHue,x
@@ -102,23 +102,11 @@ TXHue
  lda #10
  sta tmp
 TXCopy
- cpy #40
- bcs TXBottom
- tya
- eor #255
- clc
- adc #40
- jmp TXGot
-TXBottom
- tya
- sbc #40
-TXGot
- tax
- lda TexLum,x
+ lda TexLum,y
  ora ptr
  sta SC_W+10,y
  iny
- cpy #79
+ cpy #56
  bcs TXStore
  dec tmp
  bne TXCopy

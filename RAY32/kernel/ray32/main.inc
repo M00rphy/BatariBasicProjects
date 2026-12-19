@@ -51,7 +51,13 @@ Frame
  sta VSYNC
  ; 37 lines of vertical blank: allow enough time for sprite positioning.
  ifconst R32_FX
+ lda SC_R+SCMode
+ beq MVB3D
  lda #40
+ bne MVBSet
+MVB3D
+ lda #68
+MVBSet
  sta TIM64T
  else
  lda #43
@@ -171,9 +177,15 @@ MLineA
  lda r3,x
  sta PF1
  lda #0
+ ifconst R32_FX
+ cpy #27
+ bcc MNoSight
+ cpy #30
+ else
  cpy #39
  bcc MNoSight
  cpy #42
+ endif
  bcs MNoSight
  lda #2
 MNoSight
@@ -223,7 +235,7 @@ MLineB
  endif
  iny
  ifconst R32_FX
- cpy #79 ; one row less: the icon HUD needs the two lines
+ cpy #56 ; 56 rows: what is not drawn is time for the rays
  else
  cpy #80
  endif
@@ -366,7 +378,13 @@ MHUD
  lda #2
  sta VBLANK
  ifconst R32_FX
+ lda SC_R+SCMode
+ beq MOS3D
  lda #39
+ bne MOSSet
+MOS3D
+ lda #66
+MOSSet
  sta TIM64T
  else
  lda #37
@@ -627,7 +645,11 @@ SetupPointers
  lda status
  cmp #2
  bcc MSPLive
+ ifconst R32_FX
+ lda #112
+ else
  lda #100
+ endif
  sta ptr
  sta ptr2
  lda #>SpriteSkullFar
@@ -651,7 +673,11 @@ MSPLive
  sta ptr2+1
  lda s0size
  beq MSPMed
+ ifconst R32_FX
+ lda #56
+ else
  lda #44
+ endif
  ldx s0size
  cpx #2
  bne MSPEnemyPtr
@@ -734,7 +760,12 @@ MPosLoop
  sta RESP0,x
  rts
 RenderRows
+ ifconst R32_FX ; 56 rows, the same ten wall heights squeezed
+ .byte 9,9,9,8,8,8,7,7,7,6,6,6,5,5,4,4,4,3,3,3,2,2,2,1,1,0,0,0
+ .byte 0,0,0,1,1,2,2,2,3,3,3,4,4,4,5,5,6,6,6,7,7,7,8,8,8,9,9,9
+ else
  .byte 9,9,9,9,8,8,8,8,7,7,7,7,6,6,6,6,5,5,5,5,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9
+ endif
 Background
  .byte 144,144,144,144,144,144,144,144,146,146,146,146,146,146,146,146,146,146,146,146,144,144,144,144,144,144,144,144,128,128,128,128,128,128,128,128,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,8,8,8,8
 WallColor .byte $9c,$4c,$6c
