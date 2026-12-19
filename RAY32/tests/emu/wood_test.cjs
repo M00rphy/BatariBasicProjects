@@ -95,7 +95,7 @@ if (e.sym.R32_MusicTick !== undefined) {
     quiet(); let sawShot = false;
     e.press('JOY0_BUTTON', true);
     for (let i = 0; i < 40; i++) { e.frames(1); if (e.aud.C0 === 8 && e.aud.F0 === 5 && e.aud.V0 > 0) sawShot = true; }
-    e.press('JOY0_BUTTON', false); assert(sawShot, 'no shot sound'); assert(drums(600) > 10, 'the drums did not come back after a shot');
+    e.press('JOY0_BUTTON', false); assert(sawShot, 'no shot sound'); assert(drums(1800) > 20, 'the drums did not come back after a shot');   // the song has drumless stretches
   });
   T('music: riff and drums play, the song loops, frames stay ' + LINES, () => {
     e.poke('R32_status', 1); e.frames(5); quiet(); e.resetHist();
@@ -131,6 +131,19 @@ T('a shot hurts the enemy in front of you, in 3D and on the 2D map (SELECT)', ()
     e.poke('R32_castMode', 0); face(30); face(30, true); assert(e.mem(EHP) < 5, `no damage in ${view ? '2D' : '3D'}`);
     if (view) tap('SELECT');
   }
+});
+T('pistol on level 1 (1 damage), shotgun from level 2 (2, and 3 point blank), frames stay ' + LINES, () => {
+  const shot1 = (l, x) => { load(l); hps(9, 0); e.poke('R32_castMode', 0); face(40, false, x); const ammo = e.sc(3); e.press('JOY0_BUTTON', true); face(8, true, x); face(30, false, x); return [9 - e.mem(EHP), ammo - e.sc(3)]; };
+  e.poke('R32_health', 99); assert.deepEqual(shot1(0, 3), [1, 1], 'pistol');
+  e.resetHist(); assert.deepEqual(shot1(1, 4), [2, 1], 'shotgun'); e.poke('R32_health', 99); assert.deepEqual(shot1(1, 2), [3, 1], 'point blank'); frameLengthsOk();
+});
+T('victory shows minutes, seconds and score, and the clock stops', () => {
+  load(0); e.press('RESET', true); e.frames(8); e.press('RESET', false); e.frames(20);
+  for (let i = 0; i < 75 * (PAL ? 50 : 60); i++) { e.poke('R32_health', 99); e.frames(1); }
+  const t = () => e.sc(113) * 60 + e.sc(112); assert(t() >= 71 && t() <= 79, 'clock after 75 s: ' + t());
+  e.poke('R32_health', 80); e.poke('R32_TimerW', 0); e.poke('R32_status', 3); e.frames(60); const stopped = t(); e.frames(400);
+  assert.equal(t(), stopped, 'the clock kept running'); assert.equal(e.sc(4) * 60 + e.sc(5), stopped, 'time on screen');
+  assert.equal(e.sc(125), 40 + 50 - e.sc(113) * 8 - Math.floor(e.sc(112) / 8), 'score'); shot('score');
 });
 T('dying ends the game and FIRE retries the level', () => {
   load(0); hps(9, 0); e.poke('R32_health', 2); e.poke('R32_castMode', 0); face(200, false, 2); assert.equal(g('status'), 2, 'not dead');

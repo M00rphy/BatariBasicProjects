@@ -1,23 +1,26 @@
 # WooD
 
-You edit `game.r32`. `python3 ../../tools/ray32.py game.r32 --build --run` writes everything generated (and the ROM,
-`game.bas.bin`) into `build/`, which is not versioned; with Atari Dev Studio open `build/game.bas` and press F5.
-`art/` holds the title pictures (turned into `titlescreen/` with `tools/png2title.py`).
+A title screen (batari Basic titlescreen kernel) followed by a 3D shooter in three levels, going down into hell.
+It needs a Superchip cartridge (EFSC 64K); NTSC, or PAL with `--pal`.
 
-A title screen (batari Basic titlescreen kernel in bank 2) followed by the CRIPTA 3D game: three levels, three enemy
-looks, a boss, medkits and the default rules.
+## Build
 
-Build and run:
+    python3 ../../tools/ray32.py game.r32 --build --run      (or, from RAY32/: bash play.sh)
 
-    python3 ../../tools/ray32.py game.r32 --build --run
+You edit `game.r32`. Everything generated, the ROM included (`build/game.bas.bin`), goes into `build/`, which is not
+versioned; with Atari Dev Studio open `build/game.bas` and press F5.
 
-- `game.r32` -- the whole game (title loop, titlescreen bank, colours, 3 levels, rules).
-- `titlescreen/` -- the visualbB titlescreen files. The title images are generated with `tools/make_title.py`; only the 48x1_1 and 48x1_2 images are kept.
+## Playing
+- Joystick turns and walks, FIRE shoots, SELECT switches between the 3D view and the map, RESET restarts.
+- Levels 1 and 2: find the key, then the exit (or kill everybody).
+- From level 2 you carry the shotgun: 2 damage (3 point blank), wider aim, slower.
+- Victory shows minutes, seconds and score: half your health plus up to 50 for being quick.
+
+## Files
+- `game.r32` -- the whole game: title loop, art, maps and the rules (`r32 rules`, plain batari Basic).
+- `art/` -- title pictures, turned into `titlescreen/` with `tools/png2title.py`.
 - `music/atdoomsgate.mid` -- the in-game song (`r32 djent`).
-- `music/e1m1.mid` / `music/e1m1.r32m` -- the previous in-game E1M1 loop, no longer used (`r32 music3d`).
-- `r32 rules` in `game.r32` -- the game itself (ammo, damage, SELECT, restart). `r32 fx` is the engine; needs a Superchip cartridge (EFSC 64K). See docs/R32_LANGUAGE.md.
-- `fx*.inc` -- generated; safe to delete.
-- `music/cripta_theme.r32m` -- the title music (text song; `r32 music` in `game.r32` turns it into bB code; see docs/MUSIC.md).
-- `game.bas`, `ray32_*.asm` -- generated; safe to delete.
+- `music/cripta_theme.r32m` -- the title music (see docs/MUSIC.md).
+- `music/e1m1*` -- earlier songs, not used.
 
-The win/defeat words come from the `r32 text` lines in `game.r32`.
+The win/defeat words come from the `r32 text` lines in `game.r32`. The language is described in docs/R32_LANGUAGE.md.

@@ -189,6 +189,11 @@ if os.environ.get("R32_FX") == "1":
     layout += "\n" + read("ray32fx/layout.inc")
     for _k, _f in (("fx0", "frame.inc"), ("fx1", "music.inc"), ("fx2", "view2d.inc")):
         sources[_k] = re.sub(r'(?m)^ include "(fx\w+\.inc)"$', lambda m: (out / m.group(1)).read_text(encoding="utf-8"), read("ray32fx/" + _f))
+        if PAL:   # 50 frames per second: the djent beat and the play clock keep their real speed
+            for old_, new_ in (("fx1", " adc #46\n"), ("fx0", " and #15 ; clock-extra\n cmp #15 ; clock-extra\n")):
+                if _k == old_:
+                    assert sources[_k].count(new_) == 1, new_
+                    sources[_k] = sources[_k].replace(new_, " adc #55\n" if old_ == "fx1" else " and #3\n cmp #3\n")
 KEEP = {"processor", "include", "ifconst", "ifnconst", "endif", "if", "else", "align",
         "echo", "ORG", "RORG", "repeat", "repend", "ds", "SEG", "subroutine"}
 labels = set()

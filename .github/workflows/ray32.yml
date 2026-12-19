@@ -1,0 +1,52 @@
+name: RAY32 / WooD
+
+on:
+  push:
+    paths:
+      - "RAY32/**"
+      - ".github/workflows/ray32.yml"
+  pull_request:
+    paths:
+      - "RAY32/**"
+      - ".github/workflows/ray32.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: RAY32
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Wasmtime
+        run: |
+          curl https://wasmtime.dev/install.sh -sSf | bash
+          echo "$HOME/.wasmtime/bin" >> "$GITHUB_PATH"
+
+      - name: Install batari Basic and the test emulator
+        run: |
+          bash setup.sh --toolchain-only
+          python3 tests/emu/get_javatari.py
+
+      - name: Run the tests
+        run: python3 tests/run_all.py
+
+      - name: Build the WooD ROMs
+        run: |
+          mkdir -p "$RUNNER_TEMP/rom"
+          python3 tools/ray32.py games/wood/game.r32 --pal --build
+          cp games/wood/build/game.bas.bin "$RUNNER_TEMP/rom/wood-pal.bin"
+          python3 tools/ray32.py games/wood/game.r32 --build
+          cp games/wood/build/game.bas.bin "$RUNNER_TEMP/rom/wood-ntsc.bin"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wood-rom
+          path: ${{ runner.temp }}/rom/
+          if-no-files-found: error

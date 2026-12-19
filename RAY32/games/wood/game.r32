@@ -204,6 +204,20 @@ r32 weapon
   ......XXXX..  $f4  $f4
 end
 
+rem from level 2 on you carry the shotgun (the rules pick it): wider, stronger, slower
+r32 weapon shotgun
+  ...XX..XX...  $08  $1e
+  ...XX..XX...  $06  $2e
+  ...XXXXXX...  $06  $2c
+  ...XXXXXX...  $04  $0a
+  ....XXXX....  $04  $06
+  ....XXXX....  $f4  $f4
+  ...XXXXXX...  $f4  $f4
+  ...XXXXXX...  $f2  $f2
+  ..XXXXXXXX..  $f4  $f4
+  ..XXXXXXXX..  $f4  $f4
+end
+
 r32 colors
   walls  $9c $4c $6c
   shade  $96 $46 $66
@@ -413,21 +427,40 @@ r32 rules
   R32_TimerW = 0
 RNotFresh
   rem SELECT switches between the 3D and 2D views
-  if !switchselect then R32_SelW = 0 : goto RSelDone
-  if R32_SelR = 1 then goto RSelDone
-  R32_SelW = 1
+  rem bit 0 of Sel: SELECT is held; bit 1: you have the shotgun (the engine draws it)
+  R32_tmp = 0
+  if R32_level > 0 then R32_tmp = 2
+  if !switchselect then R32_SelW = R32_tmp : goto RSelDone
+  R32_mask = R32_tmp | 1
+  if R32_SelR{0} then R32_SelW = R32_mask : goto RSelDone
+  R32_SelW = R32_mask
   if R32_status > 0 then goto RSelDone
   R32_tmp = R32_ModeR ^ 1
   R32_ModeW = R32_tmp
 RSelDone
   if R32_status < 2 then goto RPlay
   rem death / victory: fire continues after about a second
-  if R32_TimerR < 15 then R32_TimerW = R32_TimerR + 1 : goto RHud
-  if !joy0fire then goto RHud
+  if R32_TimerR < 15 then R32_TimerW = R32_TimerR + 1 : goto REnd
+  if !joy0fire then goto REnd
   if R32_status = 3 then reboot
   R32_sweeps = 0
   R32_status = 1
   goto RHud
+REnd
+  if R32_status <> 3 then goto RHud
+
+  rem ---- victory: minutes, seconds and score (health/2 + up to 50 for being quick)
+  R32_ModeW = 0
+  R32_Hud1W = R32_ClockM
+  R32_Hud2W = R32_ClockS
+  R32_tmp = R32_health / 2
+  if R32_ClockM >= 6 then goto RScore
+  R32_cell = R32_ClockM * 8
+  R32_mask = R32_ClockS / 8
+  R32_tmp = R32_tmp + 50 - R32_cell - R32_mask
+RScore
+  R32_Hud3W = R32_tmp
+  goto R32Yield
 
 RPlay
   if R32_ModeR = 1 then goto R2D
@@ -568,6 +601,10 @@ RHunt
 
   rem ---- one shot: only the centred visible enemy can be hit
 RShoot
+  rem remember its life before the hit (the king's rage starts below 10)
+  R32_cell = 0
+  if R32_target <> 255 then R32_cell = R32_ehp[R32_target]
+  if R32_SelR{1} then goto RShotgun
   R32_AmmoW = R32_AmmoR - 1
   R32_cooldown = 3
   R32_flash = 3
@@ -579,13 +616,32 @@ RShoot
   if R32_tray >= 21 then return thisbank
   if R32_ehp[R32_target] = 0 then return thisbank
   R32_ehp[R32_target] = R32_ehp[R32_target] - 1
+RDamaged
   rem the engine blinks the enemy while R32_Hit counts down (a dead one stays until then)
   if R32_ehp[R32_target] = 0 then goto RKilled
   R32_HitW = 8
   R32_SfxW = sfx_hit
   rem the warning: a roar and red walls the moment the king starts raging
-  if R32_level = @LAST@ && R32_target = 2 && R32_ehp[2] = 9 then R32_SfxW = sfx_rage : R32_HurtW = 40
+  if R32_level = @LAST@ && R32_target = 2 && R32_cell >= 10 && R32_ehp[2] < 10 then R32_SfxW = sfx_rage : R32_HurtW = 40
   return thisbank
+  rem the shotgun: 2 points of damage (3 point blank), wider aim, slower, a deeper bang
+RShotgun
+  R32_AmmoW = R32_AmmoR - 1
+  R32_cooldown = 7
+  R32_flash = 6
+  AUDC0 = 8
+  AUDF0 = 18
+  AUDV0 = 12
+  if R32_target = 255 then return thisbank
+  if R32_tray < 8 then return thisbank
+  if R32_tray >= 24 then return thisbank
+  if R32_cell = 0 then return thisbank
+  R32_tmp = 2
+  if R32_ModeR = 0 && R32_tdist < 20 then R32_tmp = 3
+  if R32_cell < R32_tmp then R32_tmp = R32_cell
+  R32_ehp[R32_target] = R32_cell - R32_tmp
+  goto RDamaged
+
 RKilled
   R32_HitW = 24
   R32_SfxW = sfx_kill

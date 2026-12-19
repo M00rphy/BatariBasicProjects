@@ -13,8 +13,10 @@ SCFrame = 8
 SCFrameR = SC_R+SCFrame
 SCTex = SC_R+10      ; 80 rows of wall colour
 HUDHP = 90
-HUDAMMO = 98
-HUDCNT = 106
+HUDAMMO = 97        ; the three digit buffers share their always-blank rows (0, 1 and 7)
+HUDCNT = 104
+SCClockS = 112      ; play time: seconds and minutes, stopped on the end screens
+SCClockM = 113
 SCStep = 114         ; 2 bytes
 SCBeat = 116
 SCMode = 117         ; 0 = 3D, 1 = 2D, written by the game
@@ -37,7 +39,10 @@ FreshW = SC_W+SCFresh
 Hud1W = SC_W+SCHud1
 Hud2W = SC_W+SCHud2
 Hud3W = SC_W+SCHud3
-; free for the game
+; play time, read by the game
+ClockS = SC_R+SCClockS
+ClockM = SC_R+SCClockM
+; free for the game (bit 1 of Sel also picks the second weapon, when the game has one)
 AmmoR = SC_R+3
 AmmoW = SC_W+3
 TimerR = SC_R+9

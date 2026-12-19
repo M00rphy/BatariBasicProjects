@@ -101,7 +101,26 @@ MNoView
  beq MRows
  lda #8
 MRows
+ ifconst R32_GUN2 ; the second weapon's rows follow the first's in every table
  sta tmp
+ ldy #0
+ lda SC_R+118
+ and #2
+ beq MRowsOne
+ lda tmp ; rows 11.. of every table
+ clc
+ adc #11
+ sta tmp
+ lda row ; and the arrow copy that lines up with them: 44 - 11 bytes on
+ clc
+ adc #33
+ sta row
+ ldy #11
+MRowsOne
+ sty stepy
+ else
+ sta tmp
+ endif
  endif
 MWaitV
  ifconst R32_FX
@@ -250,7 +269,11 @@ MWeaponNormal
  lda #>RadarArrow
  adc #0
  sta ptr2+1
+ ifconst R32_GUN2 ; first row of the weapon tables, chosen in vertical blank
+ ldy stepy
+ else
  ldy #0
+ endif
 MWeaponRow
  ldx TorchRadarRow,y
  stx ENAM0
@@ -725,6 +748,9 @@ HPbits
  .byte 254,254,254,254,254,254,254,254,255,255,255,255,255,255,255,255
  .byte 255,255,255,255,255
 TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
+ ifconst R32_GUN2
+ .byte 0,0,1,1,2,2,4,4,5,5,9
+ endif
  if R32_CUSTOM_ASSETS
  include "sprites.inc"
  else
@@ -740,6 +766,12 @@ RadarArrow
  .byte $60,$60,$60,$60,$60,$f0,$f0,$60,$60,0,0 ; south
  .byte $20,$30,$30,$f0,$f0,$f0,$30,$30,$20,0,0 ; west
  .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,0,0 ; north
+ ifconst R32_GUN2 ; second copy, for the second weapon
+ .byte $40,$c0,$c0,$f0,$f0,$f0,$c0,$c0,$40,0,0 ; east
+ .byte $60,$60,$60,$60,$60,$f0,$f0,$60,$60,0,0 ; south
+ .byte $20,$30,$30,$f0,$f0,$f0,$30,$30,$20,0,0 ; west
+ .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,0,0 ; north
+ endif
  else
  .byte $40,$40,$c0,$c0,$f0,$f0,$c0,$c0,$40,$40,0 ; east
  .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south

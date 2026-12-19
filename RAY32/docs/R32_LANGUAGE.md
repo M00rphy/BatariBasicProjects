@@ -116,13 +116,16 @@ The rules run after every ray sweep in 3D, and every 4th frame in the 2D view an
 The game writes `R32_ModeW` (0 = 3D, 1 = 2D) and the HUD numbers `R32_Hud1W`, `R32_Hud2W`, `R32_Hud3W`; reads
 `R32_ModeR` and `R32_FreshR` (a level just started; clear it with `R32_FreshW = 0`). Free Superchip bytes for the game,
 with separate read and write names: `R32_Ammo`, `R32_Timer`, `R32_Sel`, `R32_Walk` + `R` or `W`.
+`R32_ClockM` / `R32_ClockS` (read only) are the play time in minutes and seconds: it runs while playing, stops on the
+end screens and RESET clears it (approximate: within about 2%). Bit 1 of `R32_Sel` picks the second weapon, when the
+game has one.
 `@LAST@` in the rules is the number of the last level.
 
 `r32 djent` names the riff tracks and where each takes over (`track@step`), the drum track, and the pitch in Hz of the
 MIDI's low D. Sprites (`r32 sprite ...`) are used by both views; `enemy0 near2` / `far2` draw your own walking frame.
 
 Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-6 and 13-15 are taken, no `r32 logic` or `r32 music3d` at the same
-time, NTSC only (PAL not adapted). The routes for `R32Hunt` are computed at build time from the maps and use
+time. The routes for `R32Hunt` are computed at build time from the maps and use
 banks 13-15 (one per level); no RAM.
 
 ### Looks, all from the game file
@@ -130,8 +133,10 @@ banks 13-15 (one per level); no RAM.
 | block | what |
 |---|---|
 | `r32 icon 1` / `2` / `3` | HUD icons (enemies left, health, bullets): 8 rows of `.` and `X` |
+| `r32 icon 4` / `5` / `6` | icons on the victory screen (`R32_status` 3), where the same three numbers are meant for minutes, seconds and score |
 | `r32 texture` | 40 brightness values (even, 0..14) from the horizon outwards; 0 = mortar |
 | `r32 weapon` | 9-11 rows: 12 cells, colour, colour while firing (with `r32 fx` the first 9 show) |
+| `r32 weapon shotgun` | a second weapon, same format (`r32 fx`); the rules choose it with bit 1 of `R32_Sel` |
 | `r32 colors` `sky` | 80 colours, one per view row, over as many `sky` lines as you like |
 | `r32 colors` `hud` | left, right, background (`r32 fx`) |
 | `r32 colors` `map` | enemy0, enemy1, enemy2, medkit, player (`r32 fx`) |

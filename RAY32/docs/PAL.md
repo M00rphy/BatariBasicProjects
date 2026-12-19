@@ -27,7 +27,7 @@ environment variables `R32_PAL_VB` and `R32_PAL_OS` when running `ray32.py`. Gam
 More blank lines also give the ray caster a bit more time per frame.
 
 With `r32 fx` (WooD uses it) the pair is 69 and 70 instead of 40 and 39 (`R32_PAL_FX_VB` / `R32_PAL_FX_OS`); a few frames
-out of a couple of thousand are 313 lines. The `r32 djent` song is not rescaled yet, so in PAL it plays at 5/6 speed.
+out of a couple of thousand are 313 lines. The `r32 djent` beat and the play clock are adjusted to 50 frames per second.
 
 ## How it was checked (emulator only)
 On `games/wood` built with `--pal` (Javatari with its PAL palette):

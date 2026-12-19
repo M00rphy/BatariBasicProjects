@@ -30,10 +30,49 @@ FFHit
  sbc #1
  sta SC_W+SCHit
 FFRun
+ jsr Clock
  jsr Texture
  jsr ModeChange
  jsr HudNumbers
  jmp MainReturn
+
+; one "second" every 64 frames while playing (and one extra in every 16, so it keeps real time); RESET clears it
+Clock
+ lda SWCHB
+ and #1
+ bne CKRun
+ sta SC_W+SCClockS
+ sta SC_W+SCClockM
+ rts
+CKRun
+ lda status
+ bne CKDone
+ lda SC_R+SCFrame
+ and #63
+ bne CKDone
+ lda SC_R+SCClockS
+ clc
+ adc #1
+ tax
+ and #15 ; clock-extra
+ cmp #15 ; clock-extra
+ bne CKSet
+ inx
+CKSet
+ cpx #60
+ bcc CKStore
+ lda SC_R+SCClockM
+ cmp #99
+ bcs CKDone
+ adc #1
+ sta SC_W+SCClockM
+ txa
+ sbc #59 ; carry is clear here: subtracts 60
+ tax
+CKStore
+ stx SC_W+SCClockS
+CKDone
+ rts
 
 ; one wall colour per view row, ten rows per frame after a level change
 Texture
@@ -233,7 +272,12 @@ HKNoKey
  lda #$42
 HKBack
  sta COLUBK
+ lda status
+ cmp #3
+ beq HKWin
  jmp HRow
+HKWin
+ jmp HWin
  align 256
 HRow
  sta WSYNC
@@ -263,6 +307,40 @@ HRow
  sta GRP1
  dey
  bpl HRow
+ lda #0
+ sta GRP0
+ sta GRP1
+ sta COLUBK
+ jmp MainReturn
+ align 256
+HWin
+ sta WSYNC
+ lda IconClock,y
+ sta GRP0
+ lda SC_R+HUDHP,y
+ sta GRP1
+ lda SC_R+HUDCNT,y
+ nop
+ nop
+ nop
+ bit tmp
+ sta GRP0
+ lda IconSecs,y
+ nop
+ nop
+ sta GRP0
+ lda IconStar,y
+ nop
+ nop
+ nop
+ nop
+ nop
+ sta GRP1
+ lda SC_R+HUDAMMO,y
+ nop
+ sta GRP1
+ dey
+ bpl HWin
  lda #0
  sta GRP0
  sta GRP1

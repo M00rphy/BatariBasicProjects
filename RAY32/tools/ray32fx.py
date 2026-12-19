@@ -105,6 +105,10 @@ ICONS = {"IBlank": ["........"] * 10,
     "IKing": ["#..##..#", "##.##.##", "########", ".#....#.", ".##..##.", ".######.", "########", "#.####.#", ".##..##.", "........"],
     "IMed": ["........", "..####..", "########", "###..###", "#......#", "###..###", "########", "........", "........", "........"]}
 
+# victory screen: minutes (clock), seconds (hourglass), score (star); 8 rows, top first
+WINICON = [[0x3c, 0x52, 0x91, 0x91, 0x9d, 0x81, 0x42, 0x3c], [0x7e, 0x42, 0x24, 0x18, 0x18, 0x24, 0x5a, 0x7e], [0x18, 0x18, 0xff, 0x7e, 0x3c, 0x7e, 0x66, 0x42]]
+
+
 def _w(path, text):
     """write UTF-8 with LF line endings on every OS"""
     with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
@@ -127,7 +131,7 @@ def level_data(levels, colors, out, sprites, art):
         _w(out / f"fxpath{k}.inc", path_asm(rows))
     _w(out / "fxsfx.inc", _tab("SfxTab", sfx_table(art.get("sfx", {}))[0]))
     # HUD icons are stored bottom row first; this file is included on a page boundary
-    _w(out / "fxicons.inc", "".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))
+    _w(out / "fxicons.inc", "".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1] if k <= 3 else WINICON[k - 4])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet", "IconClock", "IconSecs", "IconStar"), 1)))
     def solid(lv, x, y):
         rows = [r for _, r in lv["map"]]
         return 0 if y < len(rows) and x < len(rows[y]) and rows[y][x] in ".0 " else 1
