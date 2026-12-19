@@ -72,7 +72,8 @@ def emit_page(name, data):
             j += 1
         while data[j - 1] == 0:
             j -= 1
-        o.append(f" R32_AT {i}\n .byte " + ",".join(map(str, data[i:j])))
+        o.append(f" R32_AT {i}")   # short lines: DASM truncates long ones inside a macro
+        o += [" .byte " + ",".join(map(str, data[k:min(k + 16, j)])) for k in range(i, j, 16)]
         i = j
     o.append(" R32_PAGEEND")
     return "\n".join(o)
@@ -371,6 +372,19 @@ def gen_assets(sprites, colors, nlev):
             for n in range(128, 160): data[n] = 0
             for n, b in enumerate(glyph): data[128 + n] = b
             pages[base] = data
+    if FX.get("on"):
+        # close up an enemy is drawn 3 times taller (4 for the 'r32 wide' look), centred on the horizon:
+        # first walking frame from the top of the page, second one 176 bytes on; the end-screen text stays at 128
+        for look, name in enumerate(("enemy0", "enemy1", "enemy2")):
+            data = pages[PAGE[name] + "Near"]
+            scale = 4 if FX.get("wide") == look else 3
+            page = [0] * 256
+            page[128:160] = data[128:160]
+            for base, art in ((0, data[80:96]), (176, data[186:202])):
+                tall = [b for b in art for _ in range(scale)]
+                at = base + 40 - 8 * scale
+                page[at:at + len(tall)] = tall
+            pages[PAGE[name] + "Near"] = page
     o = ["R32_CUSTOM_ASSETS = 1", " MAC R32_SPRITES"]
     o += [emit_page(n, d) for n, d in pages.items()]
     o.append(" ENDM")

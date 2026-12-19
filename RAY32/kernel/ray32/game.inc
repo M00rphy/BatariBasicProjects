@@ -156,10 +156,20 @@ GEnemySize
  sta s0size
  lda s0x
  sec
+ ifconst R32_FX ; close up the sprite is 32 pixels wide: centre it and keep it on screen
+ sbc #12
+ else
  sbc #4
+ endif
  bcs GSetEnemyX
  lda #0
 GSetEnemyX
+ ifconst R32_FX
+ cmp #125
+ bcc GEnemyXOk
+ lda #124
+GEnemyXOk
+ endif
  sta s0x
 GDrawMed
  lda medtarget

@@ -502,7 +502,11 @@ MLiveSprites
  lda s0size
  cmp #2
  bne MEnemyNormal
+ ifconst R32_FX
+ lda #$27 ; close up: quad width
+ else
  lda #$25
+ endif
  sta NUSIZ0
 MEnemyNormal
  ifconst R32_WIDE
@@ -651,7 +655,11 @@ MSPLive
  ldx s0size
  cpx #2
  bne MSPEnemyPtr
+ ifconst R32_FX
+ lda #0 ; the near pages hold the art stretched, from the top of the page
+ else
  lda #48
+ endif
 MSPEnemyPtr
  sta ptr
  ifconst R32_FX
@@ -666,6 +674,9 @@ MSPShow
  and #16
  beq MSPStill
  lda ptr
+ bne MSPFarStep
+ lda #70 ; near: the second frame is 176 bytes on (70 + the 106 below)
+MSPFarStep
  clc
  adc #106
  sta ptr
@@ -736,7 +747,11 @@ TorchR .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
 TorchColor .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
 TorchColorFlash .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
  ifconst R32_WIDE
+ ifconst R32_FX
+MWideOff .byte 4,0 ; half of the added width, far / near (close up everybody is quad already)
+ else
 MWideOff .byte 4,8 ; half of the added width, far / near
+ endif
  endif
 KillBits .byte 0,1,3,7,15,31,63,127
 HPbits
