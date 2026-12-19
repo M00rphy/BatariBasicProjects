@@ -160,9 +160,10 @@ def level_data(levels, colors, out, sprites, art):
     o += _tab("Looks", looks)
     mw = num("mapwalls", []) or [h | 4 for h in hue]
     o += "RowBase\n .byte " + ",".join(str(12 * j) for j in range(n)) + "\nWallC\n .byte " + ",".join(str(mw[j % len(mw)]) for j in range(n)) + "\n"
-    o += _tab("IconC", [0] + mp[:4] + [0x86, 0x1e])   # then exit and key
+    o += _tab("IconC", [0] + mp[:4] + list(art["mapitems"][::-1]))   # then exit and key
     icons = {k: _icon(a) for k, a in ICONS.items()}
-    for icon, name in (("IVel", "enemy0"), ("ISkull", "enemy1"), ("IKing", "enemy2"), ("IMed", "medkit")):
+    for icon, name in (("IVel", "enemy0"), ("ISkull", "enemy1"), ("IKing", "enemy2"), ("IMed", "medkit"), ("IExit", "exit"), ("IKey", "key")):
+        if icon in ("IExit", "IKey"): icons[icon] = icons["IMed"]      # without its own art: the medkit shape
         art = sprites.get((name, "far"))   # the game's own art, two blank rows below
         if art: icons[icon] = ([0, 0] + (art if len(art) == 8 else art[::2])[::-1])[:10]
     o += " align 256\n" + "".join(_tab(k, v) for k, v in icons.items())

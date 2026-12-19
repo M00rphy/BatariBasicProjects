@@ -16,11 +16,21 @@ GInit
  lda #1
  sta SC_W+SCFresh
  endif
+ if R32_CUSTOM_LEVELS ; r32 level: start x,y
+ ldx level
+ lda R32_StartX,x
+ sta px
+ lda R32_StartY,x
+ sta py
+ lda R32_StartA,x
+ sta angle
+ else
  lda #24
  sta px
  sta py
  lda #0
  sta angle
+ endif
  lda #100
  sta health
  lda #0

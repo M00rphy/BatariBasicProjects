@@ -88,6 +88,12 @@ python3 tools/ray32.py game.r32 [-o outdir]
 Writes `game.bas` and `ray32_common.asm`, `ray32_b0.asm` ... `ray32_b3.asm` into the output directory (default: beside
 the source). Keep those files together when compiling.
 
+## The player start
+
+In an `r32 level` block, `start x,y` places the player on that floor cell, optionally followed by `east`, `south`, `west`
+or `north` (where they look). Without it: cell 1,1, looking east. The level editor paints it ("player start"; click the
+same cell again to turn).
+
 ## r32 fx, r32 rules and r32 djent (Superchip games)
 
     r32 fx
@@ -140,6 +146,10 @@ banks 13-15 (one per level); no RAM.
 | `r32 colors` `sky` | 80 colours, one per view row, over as many `sky` lines as you like |
 | `r32 colors` `hud` | left, right, background (`r32 fx`) |
 | `r32 colors` `map` | enemy0, enemy1, enemy2, medkit, player (`r32 fx`) |
+| `r32 colors` `items` | medkit, key, exit in the 3D view |
+| `r32 colors` `mapitems` | key, exit on the 2D map (their shapes come from `r32 sprite key far` / `exit far`) |
+| `r32 colors` `hurt`, `keyhud` | the hit tint; the HUD while the key is carried (`r32 fx`) |
+| `r32 colors` `victory`, `defeat` | end screens: one colour; walls and word |
 | `r32 colors` `mapwalls` | 2D wall colour per level; defaults to the hue of `walls` (`r32 fx`) |
 
 ### Keys and exits (`r32 fx`)

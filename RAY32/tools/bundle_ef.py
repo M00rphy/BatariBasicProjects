@@ -94,6 +94,7 @@ def game_custom():
         for sfx, op in (("Lo", "<"), ("Hi", ">")):
             o.append(f"G{nm}{sfx}")
             o += [f" if R32_NLEVELS > {k}\n .byte {op}G{nm}{k}\n endif" for k in range(NL)]
+    o.append(" R32_STARTS")
     o.append("GCount")
     for k in range(NL):
         o.append(f" if R32_NLEVELS > {k}\n{run_level(k, 0)}\n .byte R32_NE\n endif")
@@ -154,7 +155,7 @@ def pal_main(t):
     for nm in ("WallColor", "WallDark", "SpriteColor", "TorchColor", "TorchColorFlash"):
         t, n = re.subn(rf"(?m)^({nm} \.byte )([^\n]+)$", conv_hex, t); assert n == 1, nm
     t, n = re.subn(r"(?ms)^(Background\n \.byte )([^\n]+)$", lambda m: m.group(1) + ",".join(str(to_pal(int(x))) for x in m.group(2).split(",")), t); assert n == 1
-    t, n = re.subn(r"(?m)^ lda #\$(ce|02|0e|1c|44|4a)$", lambda m: " lda #$%02x" % to_pal(int(m.group(1), 16)), t); assert n >= 10, n
+    t, n = re.subn(r"(?m)^ lda #\$(ce|02|0e|1c|44|4a)$", lambda m: " lda #$%02x" % to_pal(int(m.group(1), 16)), t); assert n >= 7, n   # the rest of the colours come from the game file, already translated
     for old_, new_ in ((" lda #43\n sta TIM64T", f" lda #{PAL_VBLANK}\n sta TIM64T"), (" lda #37\n sta TIM64T", f" lda #{PAL_OVERSCAN}\n sta TIM64T")):
         assert t.count(old_) == 1, old_; t = t.replace(old_, new_)
     for old_, new_ in ((" lda #40\n sta TIM64T", f" lda #{PAL_FX_VBLANK}\n sta TIM64T"), (" lda #39\n sta TIM64T", f" lda #{PAL_FX_OVERSCAN}\n sta TIM64T")):

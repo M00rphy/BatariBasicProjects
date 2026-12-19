@@ -327,7 +327,7 @@ Kernel2D
  lda WallC,x
  ldx SC_R+SCHurt
  beq K2Wall
- lda #$44
+ lda #R32_CHurt
 K2Wall
  sta COLUPF
  sec
@@ -477,6 +477,6 @@ DirBit .byte $80,$20,$40,$10   ; right, down, left, up
 DirAngle .byte 0,8,16,24
 DirStep .byte 1,16,255,240
 Bit2D .byte 1,2,4
-IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed,<IMed,<IMed
+IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed,<IExit,<IKey
 MeLo .byte <IEast,<ISouth,<IWest,<INorth
  include "fxdata2.inc"

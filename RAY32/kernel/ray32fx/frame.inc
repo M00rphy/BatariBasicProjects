@@ -96,7 +96,7 @@ TXGo
  lda LevelHue,x
  ldx SC_R+SCTarget
  bpl TXHue
- lda #$40
+ lda #R32_CHurtHue
 TXHue
  sta ptr
  lda #10
@@ -262,14 +262,14 @@ HudKernel
  lda medmask
  and #4
  beq HKKeep
- ldx #$14
+ ldx #R32_CKeyHud
 HKKeep
  txa
 HKNoKey
  endif
  ldx SC_R+SCHurt
  beq HKBack
- lda #$42
+ lda #R32_CHurtHud
 HKBack
  sta COLUBK
  lda status

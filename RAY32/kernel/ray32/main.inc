@@ -521,15 +521,15 @@ MNotWide
  ldx s0kind
  lda SpriteColor,x
  sta COLUP0
- lda #$0e
+ lda #R32_CMedkit
  ifconst R32_KEYS
  ldx s1top
  cpx #100
  bcc MItemDone ; medkit (44 / 46)
- lda #$ca ; exit (230 / 232)
+ lda #R32_CExit ; exit (230 / 232)
  cpx #200
  bcs MItemDone
- lda #$1c ; key (160 / 162)
+ lda #R32_CKey ; key (160 / 162)
 MItemDone
  endif
  sta COLUP1
@@ -586,11 +586,11 @@ MPositionSight
  ldx status
  cpx #2
  bne MCheckWin
- lda #$44
+ lda #R32_CDefeat
 MCheckWin
  cpx #3
  bne MWallSet
- lda #$ce
+ lda #R32_CVictory
 MWallSet
  sta COLUPF
  rts
@@ -606,11 +606,11 @@ MEndClear
  sta NUSIZ0
  lda #7
  sta NUSIZ1
- lda #$4a
+ lda #R32_CDefeatText
  ldx status
  cpx #3
  bne MEndColor
- lda #$ce
+ lda #R32_CVictory
 MEndColor
  sta COLUP0
  sta COLUP1
