@@ -559,9 +559,9 @@ R32_Looks
 R32_RowBase
  .byte 0,12,24
 R32_WallC
- .byte 148,68,100
+ .byte 148,196,100
 R32_IconC
- .byte 0,138,14,70,202
+ .byte 0,68,14,70,202
  align 256
 R32_IBlank
  .byte 0,0,0,0,0,0,0,0,0,0

@@ -205,13 +205,13 @@ r32 weapon
 end
 
 r32 colors
-  walls  $9c $4c $6c
-  shade  $96 $46 $66
-  sprites $c8 $0e $1e
+  walls  $9c $cc $6c
+  shade  $96 $c6 $66
+  sprites $44 $0e $1e
   rem HUD: left colour, right colour, background
   hud    $1e $0e $04
   rem 2D map: enemy0 enemy1 enemy2 medkit player (walls follow their hue; add 'mapwalls' to change)
-  map    $8a $0e $46 $ca $1e
+  map    $44 $0e $46 $ca $1e
   rem sky and floor, one colour per view row, top to bottom
   sky    $90 $90 $90 $90 $90 $90 $90 $90 $92 $92
   sky    $92 $92 $92 $92 $92 $92 $92 $92 $92 $92

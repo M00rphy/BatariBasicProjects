@@ -491,13 +491,13 @@ R32_CUSTOM_ASSETS = 1
  R32_PAGEEND
  ENDM
  MAC R32_WALLCOLORS
- .byte $9c,$4c,$6c
+ .byte $9c,$cc,$6c
  ENDM
  MAC R32_WALLDARKS
- .byte $96,$46,$66
+ .byte $96,$c6,$66
  ENDM
  MAC R32_SPRITECOLORS
- .byte $c8,$0e,$1e
+ .byte $44,$0e,$1e
  ENDM
  MAC R32_SKY
  .byte $90,$90,$90,$90,$90,$90,$90,$90,$92,$92,$92,$92,$92,$92,$92,$92
