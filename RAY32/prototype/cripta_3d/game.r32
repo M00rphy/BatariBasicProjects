@@ -35,32 +35,32 @@ r32 text defeat RIP
 
 rem enemy look 0 (level 1): an original one-eyed alien
 r32 sprite enemy0 far
-  X......X
+  XXX.XX..
+  X..XXXXX
   XXXXXXXX
-  X.XXXX.X
-  XX.XX.XX
-  X.X..X.X
+  X.X.X.XX
+  X.X.XXXX
   XXXXXXXX
-  X.XXXX.X
-  .XX..XX.
+  X.XXXXXX
+  .XXX..XX
 end
 r32 sprite enemy0 near
-  X......X
-  XX....XX
-  .XXXXXX.
+  ........
+  ........
+  ........
+  ........
+  XXX.XX..
+  X..XXXXX
   XXXXXXXX
-  X.XXXX.X
-  XX.XX.XX
+  X.X.X.XX
+  ......XX
+  X.X.XXXX
+  ...XXXXX
   XXXXXXXX
-  X.X..X.X
-  X......X
-  X.X..X.X
-  .XXXXXX.
-  ..XXXX..
-  XXXXXXXX
-  X.XXXX.X
-  X.X..X.X
-  .XX..XX.
+  X.X.XXXX
+  ...XXXXX
+  ..XX.XXX
+  .XXX..XX
 end
 
 rem skull (look 1), king (look 2) and medkit art
