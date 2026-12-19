@@ -303,6 +303,57 @@ FxAim
  asl
  asl
  ora #8
+ sta tmp ; goal x
+ lda enemy,x
+ and #$f0
+ ora #8
+ sta mask ; goal y
+ cpx SC_R+SCSmT
+ bne FGSnap
+ lda SC_R+SCSmX
+ sec
+ sbc tmp
+ clc
+ adc #16
+ cmp #33
+ bcs FGSnap ; more than one cell away: do not glide
+ lda SC_R+SCSmY
+ sec
+ sbc mask
+ clc
+ adc #16
+ cmp #33
+ bcs FGSnap
+ lda SC_R+SCSmX
+ cmp tmp
+ beq FGY
+ bcs FGXdown
+ adc #2
+ bne FGXset
+FGXdown
+ sbc #2
+FGXset
+ sta SC_W+SCSmX
+FGY
+ lda SC_R+SCSmY
+ cmp mask
+ beq FGDone
+ bcs FGYdown
+ adc #2
+ bne FGYset
+FGYdown
+ sbc #2
+FGYset
+ sta SC_W+SCSmY
+ jmp FGDone
+FGSnap
+ stx SC_W+SCSmT
+ lda tmp
+ sta SC_W+SCSmX
+ lda mask
+ sta SC_W+SCSmY
+FGDone
+ lda SC_R+SCSmX
  ldy #0
  sec
  sbc px
@@ -313,9 +364,7 @@ FxAim
 FAdx
  sta dx
  sty stepx ; 1 = enemy to the west
- lda enemy,x
- and #$f0
- ora #8
+ lda SC_R+SCSmY
  ldy #0
  sec
  sbc py

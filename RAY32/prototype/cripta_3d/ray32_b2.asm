@@ -318,6 +318,57 @@ R32_FxAim
  asl
  asl
  ora #8
+ sta R32_tmp ; goal x
+ lda R32_enemy,x
+ and #$f0
+ ora #8
+ sta R32_mask ; goal y
+ cpx R32_SC_R+R32_SCSmT
+ bne R32_FGSnap
+ lda R32_SC_R+R32_SCSmX
+ sec
+ sbc R32_tmp
+ clc
+ adc #16
+ cmp #33
+ bcs R32_FGSnap ; more than one cell away: do not glide
+ lda R32_SC_R+R32_SCSmY
+ sec
+ sbc R32_mask
+ clc
+ adc #16
+ cmp #33
+ bcs R32_FGSnap
+ lda R32_SC_R+R32_SCSmX
+ cmp R32_tmp
+ beq R32_FGY
+ bcs R32_FGXdown
+ adc #2
+ bne R32_FGXset
+R32_FGXdown
+ sbc #2
+R32_FGXset
+ sta R32_SC_W+R32_SCSmX
+R32_FGY
+ lda R32_SC_R+R32_SCSmY
+ cmp R32_mask
+ beq R32_FGDone
+ bcs R32_FGYdown
+ adc #2
+ bne R32_FGYset
+R32_FGYdown
+ sbc #2
+R32_FGYset
+ sta R32_SC_W+R32_SCSmY
+ jmp R32_FGDone
+R32_FGSnap
+ stx R32_SC_W+R32_SCSmT
+ lda R32_tmp
+ sta R32_SC_W+R32_SCSmX
+ lda R32_mask
+ sta R32_SC_W+R32_SCSmY
+R32_FGDone
+ lda R32_SC_R+R32_SCSmX
  ldy #0
  sec
  sbc R32_px
@@ -328,9 +379,7 @@ R32_FxAim
 R32_FAdx
  sta R32_dx
  sty R32_stepx ; 1 = enemy to the west
- lda R32_enemy,x
- and #$f0
- ora #8
+ lda R32_SC_R+R32_SCSmY
  ldy #0
  sec
  sbc R32_py

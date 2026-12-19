@@ -573,6 +573,10 @@ MSPLive
  bne MSPEnemyPtr
  lda #48
 MSPEnemyPtr
+ ifconst R32_FX
+ clc
+ adc SC_R+SCAnim
+ endif
  sta ptr
  lda s0kind
  asl

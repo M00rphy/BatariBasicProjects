@@ -139,7 +139,7 @@ def parse(text):
         elif kind == "sprite":
             if len(w) < 4: fail("use: r32 sprite <enemy0|enemy1|enemy2|medkit> <far|near>", i + 1)
             body, i2 = block(i)
-            if w[2] not in PAGE or w[3] not in ("far", "near"): fail("sprite names: enemy0 enemy1 enemy2 medkit, then far|near", i + 1)
+            if w[2] not in PAGE or w[3] not in ("far", "near", "far2", "near2"): fail("sprite names: enemy0 enemy1 enemy2 medkit, then far|near", i + 1)
             sprites[(w[2], w[3])] = art_bytes([l for _, l in body if l.strip()], i + 1); i = i2
         elif kind == "music":
             if len(w) < 4: fail("use: r32 music <Name> <file.r32m|file.mid> [mono] [noloop] [var q]", i + 1)
@@ -241,6 +241,7 @@ def gen_assets(sprites, colors, nlev):
     texts = dict(DEFAULT_TEXT)
     for (name, size), rows in list(sprites.items()):
         if name == "text": texts[size] = rows; del sprites[(name, size)]
+    walk = {k: sprites.pop(k) for k in list(sprites) if k[1] in ("far2", "near2")}   # optional second frames (r32 fx)
     for (name, size), rows in sprites.items():
         base = PAGE[name] + ("Far" if size == "far" else "Near")
         if len(rows) not in (8, 16): fail(f"sprite {name} {size}: use 8 or 16 rows")
@@ -257,6 +258,21 @@ def gen_assets(sprites, colors, nlev):
             for n in range(80, 96): data[n] = 0
             for n, b in enumerate([r for r in rows for _ in (0, 1)]): data[80 + n] = b
             pages[base] = data
+    if FX.get("on"):
+        # walking frame B lives 106 bytes further down the page (the kernel moves its pointer by 106)
+        for name in ("enemy0", "enemy1", "enemy2"):
+            for size, h in (("Far", 8), ("Near", 16)):
+                data = pages[PAGE[name] + size]
+                own = walk.get((name, size.lower() + "2"))
+                if own and len(own) not in (8, 16): fail(f"sprite {name} {size.lower()}2: use 8 or 16 rows")
+                if own: b = [r for r in own for _ in (0, 1)] if h == 16 and len(own) == 8 else own[:h]
+                else:                                     # automatic: mirror the legs, or nudge them if symmetric
+                    a = data[80:80 + h]; cut = h - h // 4
+                    legs = [int(f"{v:08b}"[::-1], 2) for v in a[cut:]]
+                    if legs == a[cut:]: legs = [v >> 1 for v in a[cut:]]
+                    b = a[:cut] + legs
+                if any(data[150:234]): fail(f"sprite page of {name} has no room for the walking frame")
+                for n, v in enumerate(b): data[186 + n] = v
     for kind_, txt in texts.items():
         for half, glyph in enumerate(text_pages(txt, pages)):
             base = TEXT_PAGE[kind_] + ("Far", "Near")[half]

@@ -718,7 +718,7 @@ R32_WMeds
 R32_WMedsHi
  .byte >R32_WMed0,>R32_WMed1,>R32_WMed2
 R32_Looks
- .byte 0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0
+ .byte 0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0
  .byte 0,0,2,0,0,0,0,0
 R32_RowBase
  .byte 0,12,24

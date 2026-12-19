@@ -18,6 +18,16 @@ R32_FIClear
  jmp R32_MainReturn
 
 R32_FxFrame
+ lda R32_SC_R+R32_SCFrame
+ clc
+ adc #1
+ sta R32_SC_W+R32_SCFrame
+ ldx #0
+ and #16
+ beq R32_FFAnim
+ ldx #106
+R32_FFAnim
+ stx R32_SC_W+R32_SCAnim
  jsr R32_Texture
  jsr R32_Ammo
  jsr R32_ModeSwitch

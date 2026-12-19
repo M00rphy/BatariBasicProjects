@@ -17,6 +17,16 @@ FIClear
  jmp MainReturn
 
 FxFrame
+ lda SC_R+SCFrame
+ clc
+ adc #1
+ sta SC_W+SCFrame
+ ldx #0
+ and #16
+ beq FFAnim
+ ldx #106
+FFAnim
+ stx SC_W+SCAnim
  jsr Texture
  jsr Ammo
  jsr ModeSwitch

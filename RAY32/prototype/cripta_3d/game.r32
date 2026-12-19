@@ -106,6 +106,7 @@ r32 level
   enemy 1,10 hp 3 look 1
   enemy 10,10 hp 3 look 1
   enemy 7,8 hp 3 look 1
+  enemy 9,6 hp 3 look 1
   medkit 5,6
   medkit 10,1
 end

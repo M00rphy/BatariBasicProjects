@@ -82,7 +82,7 @@ WMeds
 WMedsHi
  .byte >WMed0,>WMed1,>WMed2
 Looks
- .byte 0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0
+ .byte 0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0
  .byte 0,0,2,0,0,0,0,0
 RowBase
  .byte 0,12,24

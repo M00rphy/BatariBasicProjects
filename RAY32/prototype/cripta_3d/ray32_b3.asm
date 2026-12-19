@@ -590,6 +590,10 @@ R32_MSPLive
  bne R32_MSPEnemyPtr
  lda #48
 R32_MSPEnemyPtr
+ ifconst R32_FX
+ clc
+ adc R32_SC_R+R32_SCAnim
+ endif
  sta R32_ptr
  lda R32_s0kind
  asl
