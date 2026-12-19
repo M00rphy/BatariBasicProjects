@@ -658,7 +658,11 @@ R32_MPosLoop
 R32_RenderRows
  .byte 9,9,9,9,8,8,8,8,7,7,7,7,6,6,6,6,5,5,5,5,4,4,4,4,3,3,3,3,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9
 R32_Background
+ if R32_CUSTOM_ASSETS
+ R32_SKY
+ else
  .byte 144,144,144,144,144,144,144,144,146,146,146,146,146,146,146,146,146,146,146,146,144,144,144,144,144,144,144,144,128,128,128,128,128,128,128,128,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,8,8,8,8
+ endif
 R32_WallColor
  if R32_CUSTOM_ASSETS
  R32_WALLCOLORS
@@ -679,10 +683,30 @@ R32_SpriteColor
  endif
 R32_SpriteHi
  .byte >R32_SpriteVelFar,>R32_SpriteVelNear,>R32_SpriteSkullFar,>R32_SpriteSkullNear,>R32_SpriteKingFar,>R32_SpriteKingNear
-R32_TorchL .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
-R32_TorchR .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
-R32_TorchColor .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
-R32_TorchColorFlash .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
+R32_TorchL
+ if R32_CUSTOM_ASSETS
+ R32_TORCHL
+ else
+ .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
+ endif
+R32_TorchR
+ if R32_CUSTOM_ASSETS
+ R32_TORCHR
+ else
+ .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
+ endif
+R32_TorchColor
+ if R32_CUSTOM_ASSETS
+ R32_TORCHC
+ else
+ .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
+ endif
+R32_TorchColorFlash
+ if R32_CUSTOM_ASSETS
+ R32_TORCHF
+ else
+ .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
+ endif
 R32_KillBits .byte 0,1,3,7,15,31,63,127
 R32_HPbits
  .byte 0,128,128,128,128,128,128,128,128,128,128,128,128,192,192,192

@@ -169,12 +169,16 @@ R32_HGlyph
  bne R32_HGlyph
  rts
 
+R32_LevelHue
+ .byte 144,64,96
 R32_TexLum
  .byte 2,2,0,4,2,2,0,6,4,4,4,0,8,6,6,6
  .byte 6,0,8,6,6,6,6,6,0,8,8,8,8,8,8,8
  .byte 8,0,10,8,8,8,8,8
-R32_LevelHue
- .byte 144,64,96
+R32_HudColorL = $1e
+R32_HudColorR = $0e
+R32_HudColorB = $04
+R32_MeColor = $1e
 
 R32_HudKernel
  sta WSYNC
@@ -189,9 +193,9 @@ R32_HudKernel
  lda #$06
  sta NUSIZ0
  sta NUSIZ1
- lda #$1e
+ lda #R32_HudColorL
  sta COLUP0
- lda #$0e
+ lda #R32_HudColorR
  sta COLUP1
  lda #R32_HUDX0
  ldx #0
@@ -203,7 +207,7 @@ R32_HudKernel
  sta HMOVE
  ldy #7
  sta WSYNC
- lda #$04
+ lda #R32_HudColorB
  sta COLUBK
  jmp R32_HRow
  align 256
@@ -275,6 +279,7 @@ R32_IconCross
  .byte 0,56,56,254,254,254,56,56
 R32_IconBullet
  .byte 0,124,124,56,56,56,56,16
+
  if (* & $1FFF) > 8040
  echo "*** RAY32 ERROR: FX bank too big. Remove about", ((* & $1FFF) - 8040), "bytes"
  err

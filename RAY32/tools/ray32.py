@@ -87,6 +87,7 @@ def art_bytes(rows, ln):
 
 # ---------- parser ----------
 MUSIC3D = {}
+ART = {}        # r32 icon / texture / weapon
 FX = {}
 REGION = {"name": "ntsc"}
 
@@ -166,14 +167,37 @@ def parse(text):
             txt = raw.split(None, 3)[3].strip().strip('"').upper() if len(w) > 3 else ""
             if not 1 <= len(txt) <= 4 or any(c not in FONT for c in txt): fail("end-screen text: 1-4 characters from A-Z 0-9 ! - and space", i + 1)
             sprites[("text", w[2].lower())] = txt; i += 1
+        elif kind == "icon":
+            if len(w) < 3 or w[2] not in ("1", "2", "3"): fail("use: r32 icon 1|2|3  (8 rows of 8, '.' and 'X')", i + 1)
+            body, i2 = block(i)
+            rows = art_bytes([l for _, l in body if l.strip()], i + 1)
+            if len(rows) != 8: fail("a HUD icon has 8 rows", i + 1)
+            ART[f"icon{w[2]}"] = rows; i = i2
+        elif kind == "texture":
+            body, i2 = block(i)
+            v = [int(x) for _, l in body for x in re.split(r"[,\s]+", l.split(";")[0].strip()) if x]
+            if len(v) != 40 or any(x < 0 or x > 14 or x & 1 for x in v): fail("r32 texture: 40 even numbers 0..14 (brightness from the horizon outwards)", i + 1)
+            ART["texture"] = v; i = i2
+        elif kind == "weapon":
+            body, i2 = block(i)
+            rows = []
+            for ln, l in body:
+                t = l.split(";")[0].split()
+                if not t: continue
+                if len(t) != 3 or len(t[0]) != 12 or set(t[0]) - set(".X"): fail("weapon rows: 12 characters of '.' and 'X', colour, colour while firing", ln)
+                bits = [c == "X" for c in t[0]]
+                rows.append((sum(1 << k for k in range(8) if bits[k]), sum(16 << k for k in range(4) if bits[8 + k]), int(t[1].lstrip("$"), 16), int(t[2].lstrip("$"), 16)))
+            if not 9 <= len(rows) <= 11: fail("r32 weapon: 9 to 11 rows", i + 1)
+            ART["weapon"] = rows + [rows[-1]] * (11 - len(rows)); i = i2
         elif kind == "colors":
             body, i2 = block(i)
             for ln, l in body:
                 l = re.sub(r"\s*(;|\brem\b).*$", "", l)
                 t = l.split(None, 1)
                 if not t: continue
-                if t[0] not in ("walls", "shade", "sprites"): fail("colors lines: walls / shade / sprites", ln)
-                colors[t[0]] = [v.strip() for v in re.split(r"[,\s]+", t[1].strip()) if v.strip()]
+                if t[0] not in ("walls", "shade", "sprites", "sky", "hud", "map", "mapwalls"): fail("colors lines: walls / shade / sprites / sky / hud / map / mapwalls", ln)
+                vals = [v.strip() for v in re.split(r"[,\s]+", t[1].strip()) if v.strip()]
+                colors[t[0]] = colors.get(t[0], []) + vals if t[0] == "sky" else vals   # sky may take several lines
             i = i2
         elif kind == "logic":
             body, i2 = block(i)
@@ -299,6 +323,21 @@ def gen_assets(sprites, colors, nlev):
     o += [f" MAC R32_WALLCOLORS\n .byte {lst('walls', ['9c','4c','6c'])}\n ENDM",
           f" MAC R32_WALLDARKS\n .byte {lst('shade', ['96','46','66'])}\n ENDM",
           f" MAC R32_SPRITECOLORS\n .byte {lst('sprites', ['2e','0e','1e'])}\n ENDM"]
+    main_ = (KERNEL / "main.inc").read_text(encoding="utf-8")
+    def table(name, nl=" "):
+        t = re.search(rf"(?m)^{name}{nl}\.byte ([^\n]+)$", main_)[1]
+        return [int(x[1:], 16) if x.startswith("$") else int(x) for x in t.split(",")]
+    def pal(c):
+        if REGION["name"] != "pal": return c
+        from palette import to_pal
+        return to_pal(c)
+    sky = [pal(int(x.lstrip("$"), 16)) for x in colors["sky"]] if "sky" in colors else [pal(x) for x in table("Background", "\n ")]
+    if len(sky) != 80: fail(f"colors sky: 80 values (one per view row), got {len(sky)}")
+    w_ = ART.get("weapon") or list(zip(*(table(n) for n in ("TorchL", "TorchR", "TorchColor", "TorchColorFlash"))))
+    cols = list(zip(*w_))
+    for mac, vals in (("R32_SKY", sky), ("R32_TORCHL", cols[0]), ("R32_TORCHR", cols[1]), ("R32_TORCHC", [pal(c) for c in cols[2]]), ("R32_TORCHF", [pal(c) for c in cols[3]])):
+        lines = "".join(" .byte " + ",".join(f"${v:02x}" for v in vals[i:i + 16]) + "\n" for i in range(0, len(vals), 16))
+        o.append(f" MAC {mac}\n{lines} ENDM")   # short lines: DASM truncates long ones inside a macro
     return "\n".join(o)
 
 def find_bb():
@@ -409,7 +448,7 @@ def main():
         if used & {3, 4, 5, 6}: fail("r32 fx uses banks 3-6")
         import ray32fx
         ray32fx.djent(SRC_DIR / FX["song"], out, FX["riff"], FX["drums"], FX["hz"])
-        ray32fx.level_data(levels, colors.get("walls", ["9c", "4c", "6c"]), out, sprites)
+        ray32fx.level_data(levels, colors, out, sprites, ART)
         for n, key in ((3, "fx0"), (4, "fx1"), (5, "fx2")):
             fxbanks[n] = "\n".join([f" bank {n}", " asm", f' include "ray32_{key}.asm"', "end", ""])
     if FX.get("on"):

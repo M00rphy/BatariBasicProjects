@@ -31,6 +31,9 @@ def _midi(path):
         tracks.append(notes)
     return tracks
 
+TEXTURE = [2, 2, 0, 4, 2, 2, 0, 6, 4, 4, 4, 0, 8, 6, 6, 6, 6, 0, 8, 6, 6, 6, 6, 6, 0, 8, 8, 8, 8, 8, 8, 8, 8, 0, 10, 8, 8, 8, 8, 8]
+HUDICON = [[60, 126, 219, 219, 255, 118, 42, 0], [56, 56, 254, 254, 254, 56, 56, 0], [16, 56, 56, 56, 56, 124, 124, 0]]
+
 def djent(path, out, parts, drum_track, hz):
     """At Doom's Gate arrangement (tracks: 0 riff, 1 drums, 2 guitar, 7 lead). One byte per 16th note and channel.
     Channel 1 plays only the riff (the shot sound never cuts it), channel 0 only the drums. The TIA cannot play the
@@ -62,11 +65,19 @@ ICONS = {"IBlank": ["........"] * 10,
     "IKing": ["#..##..#", "##.##.##", "########", ".#....#.", ".##..##.", ".######.", "########", "#.####.#", ".##..##.", "........"],
     "IMed": ["........", "..####..", "########", "###..###", "#......#", "###..###", "########", "........", "........", "........"]}
 
-def level_data(levels, walls, out, sprites):
+def level_data(levels, colors, out, sprites, art):
     """levels: ray32.py level dicts; walls: the level wall colours ('$9c'...)."""
     n = len(levels)
-    hue = [int(walls[i % len(walls)].lstrip("$"), 16) & 0xf0 for i in range(n)]
-    (out / "fxdata0.inc").write_text(_tab("LevelHue", hue))
+    num = lambda key, dflt: [int(v.lstrip("$"), 16) for v in colors.get(key, dflt)]
+    walls = num("walls", ["9c", "4c", "6c"])
+    hue = [walls[i % len(walls)] & 0xf0 for i in range(n)]
+    hud = num("hud", ["1e", "0e", "04"]); mp = num("map", ["8a", "0e", "46", "ca", "1e"])
+    if len(hud) != 3: raise SystemExit("ray32: error: colors hud: left, right, background")
+    if len(mp) != 5: raise SystemExit("ray32: error: colors map: enemy0 enemy1 enemy2 medkit player")
+    (out / "fxdata0.inc").write_text(_tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
+        + "".join(f"HudColor{k} = ${v:02x}\n" for k, v in zip("LRB", hud)) + f"MeColor = ${mp[4]:02x}\n")
+    # HUD icons are stored bottom row first; this file is included on a page boundary
+    (out / "fxicons.inc").write_text("".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))
     def solid(lv, x, y):
         rows = [r for _, r in lv["map"]]
         return 0 if y < len(rows) and x < len(rows[y]) and rows[y][x] in ".0 " else 1
@@ -93,7 +104,9 @@ def level_data(levels, walls, out, sprites):
         looks += lk + [0] * (8 - len(lk))
     o += "WMeds\n .byte " + ",".join(f"<WMed{j}" for j in range(n)) + "\nWMedsHi\n .byte " + ",".join(f">WMed{j}" for j in range(n)) + "\n"
     o += _tab("Looks", looks)
-    o += "RowBase\n .byte " + ",".join(str(12 * j) for j in range(n)) + "\nWallC\n .byte " + ",".join(str(h | 4) for h in hue) + "\n"
+    mw = num("mapwalls", []) or [h | 4 for h in hue]
+    o += "RowBase\n .byte " + ",".join(str(12 * j) for j in range(n)) + "\nWallC\n .byte " + ",".join(str(mw[j % len(mw)]) for j in range(n)) + "\n"
+    o += _tab("IconC", [0] + mp[:4])
     icons = {k: _icon(a) for k, a in ICONS.items()}
     for icon, name in (("IVel", "enemy0"), ("ISkull", "enemy1"), ("IKing", "enemy2"), ("IMed", "medkit")):
         art = sprites.get((name, "far"))   # the game's own art, two blank rows below

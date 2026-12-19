@@ -168,6 +168,11 @@ def main_src():
         pat_ = re.compile(rf'(?m)^{nm} (\.byte [^\n]+)$')
         t, n = pat_.subn(lambda m: f"{nm}\n if R32_CUSTOM_ASSETS\n {mac}\n else\n {m.group(1)}\n endif", t)
         assert n == 1, nm
+    for nm, mac in (("TorchL", "R32_TORCHL"), ("TorchR", "R32_TORCHR"), ("TorchColor", "R32_TORCHC"), ("TorchColorFlash", "R32_TORCHF")):
+        t, n = re.subn(rf'(?m)^{nm} (\.byte [^\n]+)$', lambda m: f"{nm}\n if R32_CUSTOM_ASSETS\n {mac}\n else\n {m.group(1)}\n endif", t)
+        assert n == 1, nm
+    t, n = re.subn(r"(?m)^Background\n (\.byte [^\n]+)$", lambda m: f"Background\n if R32_CUSTOM_ASSETS\n R32_SKY\n else\n {m.group(1)}\n endif", t)
+    assert n == 1, "Background"
     return "\n".join(inline_text(t))
 
 sources = {

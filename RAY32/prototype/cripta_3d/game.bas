@@ -143,6 +143,12 @@ end
 
  rem skull (look 1), king (look 2) and medkit art
 
+ rem HUD icons: 1 = enemies left, 2 = health, 3 = bullets
+
+ rem wall bricks: brightness (even, 0..14) of 40 rows, from the horizon outwards; 0 = mortar line
+
+ rem the weapon at the bottom: 12 cells, colour, colour while firing (with r32 fx the first 9 rows show)
+
  bank 3
  asm
  include "ray32_fx0.asm"
@@ -443,6 +449,25 @@ R32_CUSTOM_ASSETS = 1
  ENDM
  MAC R32_SPRITECOLORS
  .byte $c8,$0e,$1e
+ ENDM
+ MAC R32_SKY
+ .byte $90,$90,$90,$90,$90,$90,$90,$90,$92,$92,$92,$92,$92,$92,$92,$92
+ .byte $92,$92,$92,$92,$90,$90,$90,$90,$90,$90,$90,$90,$80,$80,$80,$80
+ .byte $80,$80,$80,$80,$00,$00,$00,$00,$00,$00,$00,$00,$02,$02,$02,$02
+ .byte $02,$02,$02,$02,$04,$04,$04,$04,$04,$04,$04,$04,$04,$04,$04,$04
+ .byte $06,$06,$06,$06,$06,$06,$06,$06,$06,$06,$06,$06,$08,$08,$08,$08
+ ENDM
+ MAC R32_TORCHL
+ .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
+ ENDM
+ MAC R32_TORCHR
+ .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
+ ENDM
+ MAC R32_TORCHC
+ .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
+ ENDM
+ MAC R32_TORCHF
+ .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
  ENDM
  include "ray32_common.asm"
  include "ray32_b0.asm"

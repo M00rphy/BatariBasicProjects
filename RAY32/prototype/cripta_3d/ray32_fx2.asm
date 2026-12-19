@@ -311,7 +311,7 @@ R32_Kernel2D
  sta HMCLR
  lda #1
  sta CTRLPF
- lda #$1e
+ lda #R32_MeColor
  sta COLUP0
  ldx R32_level
  lda R32_WallC,x
@@ -463,7 +463,6 @@ R32_DirStep .byte 1,16,255,240
 R32_ShotStep .byte 1,16,255,240
 R32_Bit2D .byte 1,2,4
 R32_IconLo .byte <R32_IBlank,<R32_IVel,<R32_ISkull,<R32_IKing,<R32_IMed
-R32_IconC .byte 0,$8a,$0e,$46,$ca
 R32_MeLo .byte <R32_IEast,<R32_ISouth,<R32_IWest,<R32_INorth
  align 256
 R32_W0
@@ -555,6 +554,8 @@ R32_RowBase
  .byte 0,12,24
 R32_WallC
  .byte 148,68,100
+R32_IconC
+ .byte 0,138,14,70,202
  align 256
 R32_IBlank
  .byte 0,0,0,0,0,0,0,0,0,0

@@ -121,4 +121,18 @@ with separate read and write names: `R32_Ammo`, `R32_Timer`, `R32_Sel`, `R32_Wal
 MIDI's low D. Sprites (`r32 sprite ...`) are used by both views; `enemy0 near2` / `far2` draw your own walking frame.
 
 Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-6 are taken, no `r32 logic` or `r32 music3d` at the same
-time, NTSC only (PAL not adapted). The HUD icons and the wall texture are still fixed in the engine.
+time, NTSC only (PAL not adapted).
+
+### Looks, all from the game file
+
+| block | what |
+|---|---|
+| `r32 icon 1` / `2` / `3` | HUD icons (enemies left, health, bullets): 8 rows of `.` and `X` |
+| `r32 texture` | 40 brightness values (even, 0..14) from the horizon outwards; 0 = mortar |
+| `r32 weapon` | 9-11 rows: 12 cells, colour, colour while firing (with `r32 fx` the first 9 show) |
+| `r32 colors` `sky` | 80 colours, one per view row, over as many `sky` lines as you like |
+| `r32 colors` `hud` | left, right, background (`r32 fx`) |
+| `r32 colors` `map` | enemy0, enemy1, enemy2, medkit, player (`r32 fx`) |
+| `r32 colors` `mapwalls` | 2D wall colour per level; defaults to the hue of `walls` (`r32 fx`) |
+
+`sky` and `weapon` also work without `r32 fx`. Leave any of them out to get the engine's default.

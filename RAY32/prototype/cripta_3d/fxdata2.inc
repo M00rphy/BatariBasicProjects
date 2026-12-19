@@ -88,6 +88,8 @@ RowBase
  .byte 0,12,24
 WallC
  .byte 148,68,100
+IconC
+ .byte 0,138,14,70,202
  align 256
 IBlank
  .byte 0,0,0,0,0,0,0,0,0,0

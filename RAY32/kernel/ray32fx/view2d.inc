@@ -310,7 +310,7 @@ Kernel2D
  sta HMCLR
  lda #1
  sta CTRLPF
- lda #$1e
+ lda #MeColor
  sta COLUP0
  ldx level
  lda WallC,x
@@ -462,6 +462,5 @@ DirStep .byte 1,16,255,240
 ShotStep .byte 1,16,255,240
 Bit2D .byte 1,2,4
 IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed
-IconC .byte 0,$8a,$0e,$46,$ca
 MeLo .byte <IEast,<ISouth,<IWest,<INorth
  include "fxdata2.inc"

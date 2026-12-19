@@ -168,10 +168,6 @@ HGlyph
  bne HGlyph
  rts
 
-TexLum
- .byte 2,2,0,4,2,2,0,6,4,4,4,0,8,6,6,6
- .byte 6,0,8,6,6,6,6,6,0,8,8,8,8,8,8,8
- .byte 8,0,10,8,8,8,8,8
  include "fxdata0.inc"
 HudKernel
  sta WSYNC
@@ -186,9 +182,9 @@ HudKernel
  lda #$06
  sta NUSIZ0
  sta NUSIZ1
- lda #$1e
+ lda #HudColorL
  sta COLUP0
- lda #$0e
+ lda #HudColorR
  sta COLUP1
  lda #HUDX0
  ldx #0
@@ -200,7 +196,7 @@ HudKernel
  sta HMOVE
  ldy #7
  sta WSYNC
- lda #$04
+ lda #HudColorB
  sta COLUBK
  jmp HRow
  align 256
@@ -266,9 +262,4 @@ FontR
  .byte 14,8,14,10,14,14,2,2,4,4
  .byte 14,10,14,10,14,14,10,14,2,14
  align 256
-IconSkull
- .byte 0,42,118,255,219,219,126,60
-IconCross
- .byte 0,56,56,254,254,254,56,56
-IconBullet
- .byte 0,124,124,56,56,56,56,16
+ include "fxicons.inc"
