@@ -150,8 +150,13 @@ def parse(text):
         elif kind == "fx":
             FX["on"] = True; i += 1
         elif kind == "djent":
-            if len(w) < 3: fail("use: r32 djent <file.mid>   (needs r32 fx)", i + 1)
-            FX["song"] = w[2]; i += 1
+            m = re.fullmatch(r"r32\s+djent\s+(\S+)\s+riff\s+([\d@,]+)\s+drums\s+(\d+)\s+hz\s+([\d.]+)", raw.strip(), re.I)
+            if not m: fail("use: r32 djent <file.mid> riff TRACK@STEP,... drums TRACK hz N", i + 1)
+            FX["song"] = m[1]; FX["riff"] = [tuple(map(int, p.split("@"))) for p in m[2].split(",")]
+            FX["drums"] = int(m[3]); FX["hz"] = float(m[4]); i += 1
+        elif kind == "rules":
+            body, i = block(i)
+            FX["rules"] = "\n".join(l for _, l in body)
         elif kind == "music3d":
             if len(w) < 3: fail("use: r32 music3d <file.r32m|file.mid> [step N]", i + 1)
             opts = [x.lower() for x in w[3:]]
@@ -352,7 +357,9 @@ def build(out, run):
         fail(f"the ROM is {rom.stat().st_size} bytes instead of 65536: your BASIC (r32 logic or code in banks 1-8/13-16) overflowed a bank. Shorten the logic block.")
     free = re.findall(r"RAY32: bank has \$?([0-9a-fx]+) bytes free", log)
     print(f"ray32: compiled {rom} ({rom.stat().st_size} bytes)")
-    if len(free) >= 3: print(f"ray32: your game logic (bank 11) has about {int(free[2], 16)} bytes free")
+    blocks = re.findall(r"RAY32 FX: free before the call block \$?([0-9a-f]+)", log)
+    if len(blocks) >= 2: print(f"ray32: your game rules (bank 6) have about {int(blocks[1], 16)} bytes free")
+    elif len(free) >= 3: print(f"ray32: your game logic (bank 11) has about {int(free[2], 16)} bytes free")
     if run:
         st = find_stella()
         if st: subprocess.Popen(st + [str(rom)])
@@ -391,18 +398,27 @@ def main():
         if MUSIC3D: fail("r32 fx plays its own song: use r32 djent instead of r32 music3d")
         if "song" not in FX: fail("r32 fx needs a song: r32 djent <file.mid>")
         if len(levels) > 3: fail("r32 fx supports up to 3 levels")
+        if "rules" not in FX: fail("r32 fx needs an 'r32 rules' block: the game's rules are written in bB")
+        logic = " asm\n jmp R32_XEnter\nend"
     if REGION["name"] == "pal" and "set tv" not in user_code: user_code = " set tv pal\n" + user_code
     if not re.search(r"\bR32Start\b", user_code):
         user_code += "\n rem RAY32: start the 3D engine\n goto R32Start bank12"
     used = {int(n) for n in re.findall(r"(?m)^\s*bank\s+(\d+)", user_code)} | {1}
     fxbanks = {}
     if FX.get("on"):
-        if used & {3, 4, 5}: fail("r32 fx uses banks 3-5")
+        if used & {3, 4, 5, 6}: fail("r32 fx uses banks 3-6")
         import ray32fx
-        ray32fx.djent(SRC_DIR / FX["song"], out)
-        ray32fx.level_data(levels, colors.get("walls", ["9c", "4c", "6c"]), out, sprites.get(("enemy0", "far")))
+        ray32fx.djent(SRC_DIR / FX["song"], out, FX["riff"], FX["drums"], FX["hz"])
+        ray32fx.level_data(levels, colors.get("walls", ["9c", "4c", "6c"]), out, sprites)
         for n, key in ((3, "fx0"), (4, "fx1"), (5, "fx2")):
             fxbanks[n] = "\n".join([f" bank {n}", " asm", f' include "ray32_{key}.asm"', "end", ""])
+    if FX.get("on"):
+        rules = FX["rules"]
+        for name in ("Move", "CollectMed", "Chase", "Step2D", "Aim2D", "Near2D", "Yield"):
+            rules = re.sub(rf"\bR32{name}\b", f"R32X{name}", rules)   # calls that cross banks
+        rules = rules.replace("@LAST@", str(len(levels) - 1))
+        fxbanks[6] = "\n".join([" bank 6", " rem the game's rules (r32 rules)", " asm", "R32_RulesTop", "end", rules,
+                                " asm", ' include "ray32_rules.asm"', "end", ""])
     spare = [fxbanks.get(n, f" bank {n}\n rem (free bank {n})\n") for n in range(2, 9) if n not in used]
     if any(n > 8 and n < 13 for n in used): fail("banks 9-12 are used by the RAY32 engine; keep your own code in banks 1-8 and 13-16")
     if MUSIC3D: make_music3d(out)

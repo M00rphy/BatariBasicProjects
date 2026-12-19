@@ -12,6 +12,10 @@ GNotPlay
  endif
  jmp MainReturn
 GInit
+ ifconst R32_FX
+ lda #1
+ sta SC_W+SCFresh
+ endif
  lda #24
  sta px
  sta py

@@ -407,11 +407,20 @@ R32_WVSecond
  jmp R32_WVLoop
 R32_WorkOverscan
  ifconst R32_FX
+ ; end screens and the 2D view have no ray sweeps: run the game's rules every 4th frame
  lda R32_status
+ cmp #2
+ bcs R32_MRules
+ cmp #0
  bne R32_MWork
  lda R32_SC_R+R32_SCMode
  beq R32_MWork
- jmp R32_Logic2DCall
+R32_MRules
+ lda R32_SC_R+R32_SCFrame
+ and #3
+ bne R32_WDone
+ inc R32_tick
+ jmp R32_RulesCall
 R32_MWork
  endif
  lda #8
@@ -861,8 +870,8 @@ R32_RadarArrow
  jmp [R32_MusicTick & $FFFF]
  lda $1FE4
  jmp [R32_View2D & $FFFF]
- lda $1FE4
- jmp [R32_Logic2DOver & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err

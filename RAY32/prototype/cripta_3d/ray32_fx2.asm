@@ -11,10 +11,6 @@ R32_View2D
  jsr R32_Kernel2D
  jmp R32_MainReturn
 
-R32_Logic2DOver
- jsr R32_Logic2D
- jmp R32_MainReturn
-
 ; A = cell. Carry set = wall. Keeps A in cell.
 R32_Solid
  sta R32_cell
@@ -56,37 +52,29 @@ R32_PlayerCell
  ora R32_tmp
  rts
 
-R32_Logic2D
- inc R32_tick
- ; walk
- ldx R32_SC_R+R32_SCWalk
- beq R32_L2Walk
- dex
- stx R32_SC_W+R32_SCWalk
- jmp R32_L2Fire
-R32_L2Walk
+; ---- primitives the game calls in the 2D view ----
+; move one cell in the joystick direction (and face it); leaves `cell` = player cell
+R32_Step2D
  ldx #3
-R32_L2Dir
+R32_S2Dir
  lda SWCHA
  and R32_DirBit,x
- beq R32_L2Go
+ beq R32_S2Go
  dex
- bpl R32_L2Dir
- jmp R32_L2Fire
-R32_L2Go
+ bpl R32_S2Dir
+ bmi R32_S2Done
+R32_S2Go
  lda R32_DirAngle,x
  sta R32_angle
- lda #9
- sta R32_SC_W+R32_SCWalk
  stx R32_dy
  jsr R32_PlayerCell
  ldx R32_dy
  clc
  adc R32_DirStep,x
  jsr R32_Solid
- bcs R32_L2Fire
+ bcs R32_S2Done
  jsr R32_EnemyAt
- bcs R32_L2Fire
+ bcs R32_S2Done
  lda R32_cell
  asl
  asl
@@ -98,29 +86,15 @@ R32_L2Go
  and #$f0
  ora #8
  sta R32_py
-R32_L2Fire
- lda R32_cooldown
- beq R32_L2CanFire
- dec R32_cooldown
- jmp R32_L2Items
-R32_L2CanFire
- bit INPT4
- bmi R32_L2Items
- lda R32_SCAmmoR
- beq R32_L2Items
- sec
- sbc #1
- sta R32_SCAmmoW
- lda #14
- sta R32_cooldown
- lda #3
- sta R32_flash
- lda #8
- sta AUDC0
- lda #5
- sta AUDF0
- lda #8
- sta AUDV0
+R32_S2Done
+ jsr R32_PlayerCell
+ sta R32_cell
+ rts
+
+; first enemy straight ahead before a wall: target (255 = none), tray = centre
+R32_Aim2D
+ lda #255
+ sta R32_target
  lda R32_angle
  clc
  adc #4
@@ -134,121 +108,57 @@ R32_L2CanFire
  jsr R32_PlayerCell
  sta R32_dy
  lda #12
- sta R32_P2N
-R32_L2Ray
+ sta R32_paircount
+R32_A2Ray
  lda R32_dy
  clc
  adc R32_dx
  sta R32_dy
  jsr R32_Solid
- bcs R32_L2Items
+ bcs R32_A2Done
  jsr R32_EnemyAt
- bcs R32_L2Hit
- dec R32_P2N
- bne R32_L2Ray
- beq R32_L2Items
-R32_L2Hit
- dec R32_ehp,x
- bne R32_L2Items
- inc R32_kills
- lda R32_kills
- cmp R32_stagecount
- bne R32_L2Items
- lda R32_level
- cmp #R32_NLEVELS-1
- bne R32_L2Next
- lda #3
- sta R32_status
+ bcs R32_A2Hit
+ dec R32_paircount
+ bne R32_A2Ray
+R32_A2Done
  rts
-R32_L2Next
- inc R32_level
- lda #0
- sta R32_castMode
- lda #1
- sta R32_status
+R32_A2Hit
+ stx R32_target
+ lda #16
+ sta R32_tray
  rts
-R32_L2Items
- jsr R32_PlayerCell
- sta R32_cell
- ldx R32_level
- lda R32_WMeds,x
- sta R32_ptr
- lda R32_WMedsHi,x
- sta R32_ptr+1
- ldy #2
-R32_L2Med
- lda (R32_ptr),y
- cmp R32_cell
- bne R32_L2MedN
- lda R32_Bit2D,y
- and R32_medmask
- bne R32_L2MedN
- lda R32_health
- cmp #99
- bcc R32_L2Take
- lda R32_SCAmmoR
- cmp #99
- bcs R32_L2MedN
-R32_L2Take
- lda R32_Bit2D,y
- ora R32_medmask
- sta R32_medmask
- lda R32_health
- clc
- adc #35
- cmp #100
- bcc R32_L2H
- lda #99
-R32_L2H
- sta R32_health
- lda R32_SCAmmoR
- clc
- adc #15
- cmp #100
- bcc R32_L2A
- lda #99
-R32_L2A
- sta R32_SCAmmoW
-R32_L2MedN
- dey
- bpl R32_L2Med
- ; enemies act twice a second: phase 0 walk, phase 16 bite
- lda R32_tick
- and #31
- cmp #7
- bcc R32_L2Chase
- cmp #16
- beq R32_L2Bite
- rts
-R32_L2Bite
+
+; nearest living enemy: target, tdist = steps * 8 (255 = none); leaves `cell` = player cell
+R32_Near2D
+ lda #255
+ sta R32_target
+ sta R32_tdist
  jsr R32_PlayerCell
  sta R32_dy
  ldx #6
-R32_L2B1
+R32_N2Loop
  lda R32_ehp,x
- beq R32_L2B2
+ beq R32_N2Next
  jsr R32_Delta
  lda R32_stepx
  clc
  adc R32_stepy
- cmp #2
- bcs R32_L2B2
- lda R32_health
- sec
- sbc #4
- bcs R32_L2B3
- lda #0
-R32_L2B3
- sta R32_health
- bne R32_L2BDone
- lda #2
- sta R32_status
-R32_L2BDone
- rts
-R32_L2B2
+ cmp #8
+ bcs R32_N2Next
+ asl
+ asl
+ asl
+ cmp R32_tdist
+ bcs R32_N2Next
+ sta R32_tdist
+ stx R32_target
+R32_N2Next
  dex
- bpl R32_L2B1
+ bpl R32_N2Loop
+ jsr R32_PlayerCell
+ sta R32_cell
  rts
+
 ; X = enemy, dy = player cell. stepx/stepy = absolute cell distance.
 R32_Delta
  lda R32_enemy,x
@@ -281,85 +191,6 @@ R32_D1
  adc #1
 R32_D2
  sta R32_stepy
- rts
-R32_L2Chase
- sta R32_P2N ; enemy slot 0..6
- jsr R32_PlayerCell
- sta R32_dy
-R32_L2C1
- ldx R32_P2N
- lda R32_ehp,x
- beq R32_L2CNext
- jsr R32_Delta
- lda R32_stepx
- clc
- adc R32_stepy
- cmp #2
- bcc R32_L2CNext
- cmp #8
- bcs R32_L2CNext
- lda R32_stepx
- beq R32_L2CY
- lda R32_dy
- and #15
- cmp R32_tx ; carry set = player to the right
- lda R32_enemy,x
- adc #0
- bcs R32_L2CXr
-R32_L2CXr
- lda R32_dy
- and #15
- cmp R32_tx
- bcc R32_L2CXl
- lda R32_enemy,x
- clc
- adc #1
- jmp R32_L2CXtry
-R32_L2CXl
- lda R32_enemy,x
- sec
- sbc #1
-R32_L2CXtry
- jsr R32_TryEnemy
- bcs R32_L2CNext
-R32_L2CY
- lda R32_stepy
- beq R32_L2CNext
- ldx R32_P2N
- lda R32_enemy,x
- and #$f0
- sta R32_tmp
- lda R32_dy
- and #$f0
- cmp R32_tmp
- bcc R32_L2CYu
- lda R32_enemy,x
- clc
- adc #16
- jmp R32_L2CYtry
-R32_L2CYu
- lda R32_enemy,x
- sec
- sbc #16
-R32_L2CYtry
- jsr R32_TryEnemy
-R32_L2CNext
- rts
-; A = candidate cell for enemy P2N. Carry set = moved.
-R32_TryEnemy
- cmp R32_dy
- beq R32_TEno
- jsr R32_Solid
- bcs R32_TEno
- jsr R32_EnemyAt
- bcs R32_TEno
- ldx R32_P2N
- lda R32_cell
- sta R32_enemy,x
- sec
- rts
-R32_TEno
- clc
  rts
 
 R32_Prepare2D
@@ -738,12 +569,46 @@ R32_INorth
 R32_IVel
  .byte 0,0,115,31,255,31,195,255,191,252
 R32_ISkull
- .byte 0,0,90,126,231,255,153,153,255,126
+ .byte 0,0,66,36,126,219,255,90,126,24
 R32_IKing
- .byte 0,102,189,255,126,102,66,255,219,153
+ .byte 0,0,195,102,126,255,219,126,231,165
 R32_IMed
- .byte 0,0,0,255,231,129,231,255,60,0
+ .byte 0,0,60,126,102,66,66,102,126,60
 
+ if (* & $1FFF) > 7968
+ echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7968), "bytes"
+ err
+ endif
+ echo "RAY32 FX: free before the call block", (7968 - (* & $1FFF))
+ ds (7968 - (* & $1FFF)), 0
+ lda $1FEA
+ jsr [R32Move & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jsr [R32CollectMed & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jsr [R32Chase & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Step2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Aim2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Near2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jmp [R32Yield & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8040
  echo "*** RAY32 ERROR: FX bank too big. Remove about", ((* & $1FFF) - 8040), "bytes"
  err
@@ -760,8 +625,8 @@ R32_IMed
  jmp [R32_MusicTick & $FFFF]
  lda $1FE4
  jmp [R32_View2D & $FFFF]
- lda $1FE4
- jmp [R32_Logic2DOver & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err

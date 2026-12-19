@@ -11,7 +11,7 @@ Build and run:
 - `titlescreen/` -- the visualbB titlescreen files. The title images are generated with `tools/make_title.py`; only the 48x1_1 and 48x1_2 images are kept.
 - `music/atdoomsgate.mid` -- the in-game song (`r32 djent`).
 - `music/e1m1.mid` / `music/e1m1.r32m` -- the previous in-game E1M1 loop, no longer used (`r32 music3d`).
-- `r32 fx` -- textured walls, icon HUD with ammo, SELECT = 2D/3D, fire restarts; needs a Superchip cartridge (EFSC 64K). See docs/R32_LANGUAGE.md.
+- `r32 rules` in `game.r32` -- the game itself (ammo, damage, SELECT, restart). `r32 fx` is the engine; needs a Superchip cartridge (EFSC 64K). See docs/R32_LANGUAGE.md.
 - `fx*.inc` -- generated; safe to delete.
 - `music/cripta_theme.r32m` -- the title music (text song; `r32 music` in `game.r32` turns it into bB code; see docs/MUSIC.md).
 - `game.bas`, `ray32_*.asm` -- generated; safe to delete.

@@ -31,21 +31,21 @@ def _midi(path):
         tracks.append(notes)
     return tracks
 
-def djent(path, out):
+def djent(path, out, parts, drum_track, hz):
     """At Doom's Gate arrangement (tracks: 0 riff, 1 drums, 2 guitar, 7 lead). One byte per 16th note and channel.
     Channel 1 plays only the riff (the shot sound never cuts it), channel 0 only the drums. The TIA cannot play the
     MIDI's D1 (37 Hz): the pedal D is moved to 69 Hz with AUDC 1, the tuning where the riff's intervals stay closest."""
     tr = _midi(path); steps = 512
     def audf(note):
-        f = 69.0 * 2 ** ((note - 26) / 12)
+        f = hz * 2 ** ((note - 26) / 12)
         return min(range(32), key=lambda n: abs(1200 * math.log2(31440 / 15 / (n + 1) / f)))
     riff = [0] * steps; drums = [0] * steps
-    for t, lo, hi in ((0, 0, 192), (2, 192, 256), (7, 256, steps)):
+    for (t, lo), hi in zip(parts, [p[1] for p in parts[1:]] + [steps]):
         for s, l, a in tr[t]:
             for k in range(l):
                 if lo <= s + k < hi: riff[s + k] = (0x40 if k == 0 else 0x80) | audf(a)
     drum = {35: 0, 36: 0, 41: 0, 38: 1, 40: 1, 52: 2}
-    for s, l, a in sorted(tr[1], key=lambda x: drum.get(x[2], 0)):
+    for s, l, a in sorted(tr[drum_track], key=lambda x: drum.get(x[2], 0)):
         if s < steps and a in drum: drums[s] = 0xc0 | drum[a]
     (out / "fxmusic.inc").write_text("".join(_tab(n, v, True) for n, v in (("MusA0", riff[:256]), ("MusA1", riff[256:]), ("MusB0", drums[:256]), ("MusB1", drums[256:]))))
 
@@ -62,7 +62,7 @@ ICONS = {"IBlank": ["........"] * 10,
     "IKing": ["#..##..#", "##.##.##", "########", ".#....#.", ".##..##.", ".######.", "########", "#.####.#", ".##..##.", "........"],
     "IMed": ["........", "..####..", "########", "###..###", "#......#", "###..###", "########", "........", "........", "........"]}
 
-def level_data(levels, walls, out, look0=None):
+def level_data(levels, walls, out, sprites):
     """levels: ray32.py level dicts; walls: the level wall colours ('$9c'...)."""
     n = len(levels)
     hue = [int(walls[i % len(walls)].lstrip("$"), 16) & 0xf0 for i in range(n)]
@@ -95,6 +95,8 @@ def level_data(levels, walls, out, look0=None):
     o += _tab("Looks", looks)
     o += "RowBase\n .byte " + ",".join(str(12 * j) for j in range(n)) + "\nWallC\n .byte " + ",".join(str(h | 4) for h in hue) + "\n"
     icons = {k: _icon(a) for k, a in ICONS.items()}
-    if look0: icons["IVel"] = ([0, 0] + look0[:8][::-1])[:10] if len(look0) == 8 else ([0, 0] + look0[::2][::-1])[:10]   # the game's own enemy0 art
+    for icon, name in (("IVel", "enemy0"), ("ISkull", "enemy1"), ("IKing", "enemy2"), ("IMed", "medkit")):
+        art = sprites.get((name, "far"))   # the game's own art, two blank rows below
+        if art: icons[icon] = ([0, 0] + (art if len(art) == 8 else art[::2])[::-1])[:10]
     o += " align 256\n" + "".join(_tab(k, v) for k, v in icons.items())
     (out / "fxdata2.inc").write_text(o)

@@ -390,11 +390,20 @@ WVSecond
  jmp WVLoop
 WorkOverscan
  ifconst R32_FX
+ ; end screens and the 2D view have no ray sweeps: run the game's rules every 4th frame
  lda status
+ cmp #2
+ bcs MRules
+ cmp #0
  bne MWork
  lda SC_R+SCMode
  beq MWork
- jmp Logic2DCall
+MRules
+ lda SC_R+SCFrame
+ and #3
+ bne WDone
+ inc tick
+ jmp RulesCall
 MWork
  endif
  lda #8

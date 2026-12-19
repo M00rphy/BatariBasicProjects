@@ -15,6 +15,10 @@ R32_GNotPlay
  endif
  jmp R32_MainReturn
 R32_GInit
+ ifconst R32_FX
+ lda #1
+ sta R32_SC_W+R32_SCFresh
+ endif
  lda #24
  sta R32_px
  sta R32_py
@@ -1862,6 +1866,40 @@ R32_GReverse
  .byte 11,139,75,203,43,171,107,235,27,155,91,219,59,187,123,251
  .byte 7,135,71,199,39,167,103,231,23,151,87,215,55,183,119,247
  .byte 15,143,79,207,47,175,111,239,31,159,95,223,63,191,127,255
+ if (* & $1FFF) > 7968
+ echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7968), "bytes"
+ err
+ endif
+ echo "RAY32 FX: free before the call block", (7968 - (* & $1FFF))
+ ds (7968 - (* & $1FFF)), 0
+ lda $1FEA
+ jsr [R32Move & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jsr [R32CollectMed & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jsr [R32Chase & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Step2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Aim2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FE4
+ jsr [R32_Near2D & $FFFF]
+ lda $1FE5
+ rts
+ lda $1FEA
+ jmp [R32Yield & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err

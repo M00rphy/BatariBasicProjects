@@ -5,6 +5,11 @@
 
  set kernel_options pfcolors
  gosub ThemeInit
+ rem a fire button still held from the victory screen must not skip the title
+TitleRelease
+ gosub titledrawscreen bank2
+ gosub ThemeTick
+ if joy0fire then goto TitleRelease
 TitleLoop
  gosub titledrawscreen bank2
  gosub ThemeTick
@@ -136,11 +141,7 @@ end
 
  rem enemy look 0 (level 1): an original one-eyed alien
 
-
-
-
-
- rem standard first-person logic: move, shoot, medkits, chase, win/lose (or write your own)
+ rem skull (look 1), king (look 2) and medkit art
 
  bank 3
  asm
@@ -158,7 +159,145 @@ end
 end
 
  bank 6
- rem (free bank 6)
+ rem the game's rules (r32 rules)
+ asm
+R32_RulesTop
+end
+  rem =====================================================================
+  rem  THE GAME. The engine only draws, plays the song and offers:
+  rem    R32XMove R32XCollectMed R32XChase   (3D)    R32XStep2D R32XAim2D R32XNear2D  (2D)
+  rem  Runs after every ray sweep in 3D, every 4th frame in 2D and end screens.
+  rem =====================================================================
+  if R32_FreshR = 0 then goto RNotFresh
+  R32_FreshW = 0
+  R32_health = 99
+  R32_AmmoW = 60
+  R32_TimerW = 0
+RNotFresh
+  rem SELECT switches between the 3D and 2D views
+  if !switchselect then R32_SelW = 0 : goto RSelDone
+  if R32_SelR = 1 then goto RSelDone
+  R32_SelW = 1
+  if R32_status > 0 then goto RSelDone
+  R32_tmp = R32_ModeR ^ 1
+  R32_ModeW = R32_tmp
+RSelDone
+  if R32_status < 2 then goto RPlay
+  rem death / victory: fire continues after about a second
+  if R32_TimerR < 15 then R32_TimerW = R32_TimerR + 1 : goto RHud
+  if !joy0fire then goto RHud
+  if R32_status = 3 then reboot
+  R32_sweeps = 0
+  R32_status = 1
+  goto RHud
+
+RPlay
+  if R32_ModeR = 1 then goto R2D
+
+  rem ---- 3D: shoot, turn, walk
+  if R32_cooldown > 0 then R32_cooldown = R32_cooldown - 1 : goto RTurn
+  if !joy0fire then goto RTurn
+  if R32_AmmoR = 0 then goto RTurn
+  gosub RShoot
+  if R32_status > 0 then goto RHud
+RTurn
+  rem cast modes: 1 = unchanged, 2/3 = turned left/right, 0 = recast all
+  R32_castMode = 1
+  if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
+  if !joy0right then goto RHeading
+  R32_angle = R32_angle + 1
+  if R32_castMode = 2 then R32_castMode = 1 : goto RHeading
+  R32_castMode = 3
+RHeading
+  R32_angle = R32_angle & 31
+  gosub R32XMove
+  goto RItems
+
+  rem ---- 2D: one cell per step, shoot where you face
+R2D
+  R32_castMode = 0
+  if R32_cooldown > 0 then R32_cooldown = R32_cooldown - 1 : goto RWalk
+  if !joy0fire then goto RWalk
+  if R32_AmmoR = 0 then goto RWalk
+  gosub R32XAim2D
+  gosub RShoot
+  if R32_status > 0 then goto RHud
+RWalk
+  if R32_WalkR > 0 then R32_WalkW = R32_WalkR - 1 : goto RNear
+  gosub R32XStep2D
+  if joy0up then R32_WalkW = 2
+  if joy0down then R32_WalkW = 2
+  if joy0left then R32_WalkW = 2
+  if joy0right then R32_WalkW = 2
+RNear
+  gosub R32XNear2D
+
+  rem ---- both views: medkits (+35 health, +15 bullets) and the nearest enemy
+RItems
+  if R32_health < 99 then goto RPick
+  if R32_AmmoR >= 99 then goto RChase
+RPick
+  R32_tmp = R32_medmask
+  gosub R32XCollectMed
+  if R32_medmask = R32_tmp then goto RChase
+  R32_health = R32_health + 35
+  if R32_health > 99 then R32_health = 99
+  R32_tmp = R32_AmmoR + 15
+  if R32_tmp > 99 then R32_tmp = 99
+  R32_AmmoW = R32_tmp
+  R32_s1size = 0
+RChase
+  if R32_target = 255 then goto RHud
+  if R32_ehp[R32_target] = 0 then goto RHud
+  if R32_tdist >= 12 then goto RPursue
+  if R32_tick & 1 then goto RHud
+  if R32_health < 3 then goto RDie
+  R32_health = R32_health - 2
+  goto RHud
+RDie
+  R32_health = 0
+  R32_status = 2
+  R32_TimerW = 0
+  R32_s0size = 0
+  R32_s1size = 0
+  AUDV0 = 0
+  goto RHud
+RPursue
+  if R32_tick & 7 then goto RHud
+  gosub R32XChase
+
+  rem ---- the three HUD numbers: enemies left, health, bullets
+RHud
+  R32_Hud1W = R32_stagecount - R32_kills
+  R32_Hud2W = R32_health
+  R32_Hud3W = R32_AmmoR
+  goto R32XYield
+
+  rem ---- one shot: only the centred visible enemy can be hit
+RShoot
+  R32_AmmoW = R32_AmmoR - 1
+  R32_cooldown = 3
+  R32_flash = 3
+  AUDC0 = 8
+  AUDF0 = 5
+  AUDV0 = 8
+  if R32_target = 255 then return thisbank
+  if R32_tray < 11 then return thisbank
+  if R32_tray >= 21 then return thisbank
+  if R32_ehp[R32_target] = 0 then return thisbank
+  R32_ehp[R32_target] = R32_ehp[R32_target] - 1
+  if R32_ehp[R32_target] > 0 then return thisbank
+  R32_kills = R32_kills + 1
+  R32_s0size = 0
+  if R32_kills <> R32_stagecount then return thisbank
+  if R32_level = 2 then R32_status = 3 : R32_TimerW = 0 : return thisbank
+  R32_level = R32_level + 1
+  R32_castMode = 0
+  R32_status = 1
+  return thisbank
+ asm
+ include "ray32_rules.asm"
+end
 
  bank 7
  rem (free bank 7)
@@ -316,72 +455,9 @@ end
  asm
 R32_UserCallback
 end
- rem Combat: only the centered visible enemy can be hit.
- if R32_cooldown > 0 then R32_cooldown = R32_cooldown - 1 : goto R32LMove
- if !joy0fire then goto R32LMove
- R32_cooldown = 3
- R32_flash = 3
- AUDC0 = 8
- AUDF0 = 5
- AUDV0 = 8
- if R32_target = 255 then goto R32LMove
- if R32_tray < 11 then goto R32LMove
- if R32_tray >= 21 then goto R32LMove
- if R32_ehp[R32_target] = 0 then goto R32LMove
- R32_ehp[R32_target] = R32_ehp[R32_target] - 1
- if R32_ehp[R32_target] > 0 then goto R32LMove
- R32_kills = R32_kills + 1
- R32_s0size = 0
- if R32_kills <> R32_stagecount then goto R32LMove
- if R32_level = 2 then goto R32LVictory
- R32_level = R32_level + 1
- R32_castMode = 0
- R32_status = 1
- goto R32LFinish
-R32LMove
- rem Turn cache modes: 1 = unchanged; 2/3 = left/right; 0 = recast all.
- R32_castMode = 1
- if joy0left then R32_angle = R32_angle - 1 : R32_castMode = 2
- if !joy0right then goto R32LHeadingDone
- R32_angle = R32_angle + 1
- if R32_castMode = 2 then R32_castMode = 1 : goto R32LHeadingDone
- R32_castMode = 3
-R32LHeadingDone
- R32_angle = R32_angle & 31
- gosub R32Move
- rem Medkit healing: engine detects the pickup; BASIC defines its effect.
- if R32_health = 100 then goto R32LChase
- R32_tmp = R32_medmask
- gosub R32CollectMed
- if R32_medmask = R32_tmp then goto R32LChase
- R32_health = R32_health + 35
- if R32_health > 100 then R32_health = 100
- R32_s1size = 0
-R32LChase
- rem Only the nearest visible living enemy attacks or pursues.
- if R32_target = 255 then goto R32LFinish
- if R32_ehp[R32_target] = 0 then goto R32LFinish
- if R32_tdist >= 12 then goto R32LPursuit
- if R32_tick & 1 then goto R32LFinish
- if R32_health < 2 then R32_health = 0 : goto R32LDefeat
- R32_health = R32_health - 2
- if R32_health > 0 then goto R32LFinish
-R32LDefeat
- R32_status = 2
- goto R32LGameOver
-R32LPursuit
- if R32_tick & 7 then goto R32LFinish
- gosub R32Chase
- goto R32LFinish
-R32LVictory
- R32_status = 3
-R32LGameOver
- R32_s0size = 0
- R32_s1size = 0
- AUDV0 = 0
-R32LFinish
- goto R32Yield
-
+ asm
+ jmp R32_XEnter
+end
  asm
  include "ray32_b2.asm"
 end

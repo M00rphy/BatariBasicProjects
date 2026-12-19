@@ -26,6 +26,7 @@ const w = bus.write.bind(bus); bus.write = function (a, v) { const r = AUDMAP[a 
 module.exports = {
   sym, aud, ram, cpu, tia,
   bank: () => bank,
+  sc: i => sc[i],   // Superchip byte
   mem: a => ram.read(typeof a === 'string' ? sym[a] : a),
   poke: (a, v) => ram.write(typeof a === 'string' ? sym[a] : a, v),
   press: (key, on) => { pia.controlStateChanged(jt.ConsoleControls[key], on); tia.controlStateChanged(jt.ConsoleControls[key], on); },

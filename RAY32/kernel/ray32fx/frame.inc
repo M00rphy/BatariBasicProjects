@@ -7,13 +7,10 @@ FIClear
  dex
  bpl FIClear
  lda #255
- sta SC_W+SCKeyHP
- sta SC_W+SCKeyAmmo
- sta SC_W+SCKeyCnt
+ sta SC_W+SCKey1
+ sta SC_W+SCKey2
+ sta SC_W+SCKey3
  sta SC_W+SCTarget
- sta SC_W+SCAmmoLvl
- lda #2
- sta SC_W+SCSel
  jmp MainReturn
 
 FxFrame
@@ -28,9 +25,7 @@ FxFrame
 FFAnim
  stx SC_W+SCAnim
  jsr Texture
- jsr Ammo
- jsr ModeSwitch
- jsr Retry
+ jsr ModeChange
  jsr HudNumbers
  jmp MainReturn
 
@@ -78,81 +73,12 @@ TXStore
 TXDone
  rts
 
-; 60 bullets per level, +15 per medkit; health is shown with two digits.
-; The 2D view counts its own shots and medkits.
-Ammo
- lda health
- cmp #100
- bcc AMHp
- lda #99
- sta health
-AMHp
- ; reload on a new level, a retry or console RESET
- lda SWCHB
- and #1
- beq AMLoad
- lda level
- cmp SC_R+SCAmmoLvl
- beq AMShot
-AMLoad
- lda level
- sta SC_W+SCAmmoLvl
- lda #60
- sta SCAmmoW
- lda #0
- sta SC_W+SCPrevMed
-AMShot
- lda flash
- cmp SC_R+SCPrevFlash
- sta SC_W+SCPrevFlash
- bcc AMMed
- beq AMMed
+; the game switched views: rebuild the 3D cache from scratch
+ModeChange
  lda SC_R+SCMode
- bne AMMed
- lda SCAmmoR
- beq AMMed
- sec
- sbc #1
- sta SCAmmoW
-AMMed
- lda medmask
- cmp SC_R+SCPrevMed
- beq AMEmpty
- sta SC_W+SCPrevMed
- cmp #0
- beq AMEmpty
- lda SC_R+SCMode
- bne AMEmpty
- lda SCAmmoR
- clc
- adc #15
- cmp #100
- bcc AMStore
- lda #99
-AMStore
- sta SCAmmoW
-AMEmpty
- lda SCAmmoR
- bne AMDone
- lda #2
- sta cooldown ; holds the trigger while empty
-AMDone
- rts
-
-; SELECT toggles 2D / 3D; both views share the game state
-ModeSwitch
- lda SWCHB
- and #2
- cmp SC_R+SCSel
+ cmp SC_R+SCLastMode
  beq MSDone
- sta SC_W+SCSel
- cmp #0
- bne MSDone
- lda status
- bne MSDone
- lda SC_R+SCMode
- eor #1
- sta SC_W+SCMode
+ sta SC_W+SCLastMode
  lda #0
  ldx #59
 MSClear
@@ -173,68 +99,26 @@ MSClear
 MSDone
  rts
 
-; end screens: fire continues after about one second. Death retries the
-; level; victory goes back to the title (restarts the bB program).
-Retry
- lda status
- cmp #2
- bcc RTNone
- ldx SC_R+SCEndT
- cpx #60
- bcs RTReady
- inx
- stx SC_W+SCEndT
- rts
-RTReady
- bit INPT4
- bmi RTDone
- cmp #3
- beq RTTitle
- lda #0
- sta SC_W+SCEndT
- sta sweeps
- lda #255
- sta SC_W+SCAmmoLvl
- lda #1
- sta status
- rts
-RTTitle
- ldx #5
-RTCopy
- lda RTStub,x
- sta $80,x
- dex
- bpl RTCopy
- jmp $0080
-RTStub .byte $ad,$e0,$1f,$6c,$fc,$1f ; lda bank1 hotspot / jmp (reset)
-RTNone
- lda #0
- sta SC_W+SCEndT
-RTDone
- rts
-
 HudNumbers
- lda health
- cmp SC_R+SCKeyHP
+ lda SC_R+SCHud1
+ cmp SC_R+SCKey1
  beq HU1
- sta SC_W+SCKeyHP
- ldx #HUDHP
+ sta SC_W+SCKey1
+ ldx #HUDCNT
  jsr HNumber
 HU1
- lda SCAmmoR
- cmp SC_R+SCKeyAmmo
+ lda SC_R+SCHud2
+ cmp SC_R+SCKey2
  beq HU2
- sta SC_W+SCKeyAmmo
- ldx #HUDAMMO
+ sta SC_W+SCKey2
+ ldx #HUDHP
  jsr HNumber
 HU2
- lda stagecount
- sec
- sbc kills
- cmp SC_R+SCKeyCnt
+ lda SC_R+SCHud3
+ cmp SC_R+SCKey3
  beq HU3
- sta SC_W+SCKeyCnt
- ldx #HUDCNT
+ sta SC_W+SCKey3
+ ldx #HUDAMMO
  jsr HNumber
 HU3
  rts

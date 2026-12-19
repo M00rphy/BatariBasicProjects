@@ -172,8 +172,8 @@ R32_MusB1
  jmp [R32_MusicTick & $FFFF]
  lda $1FE4
  jmp [R32_View2D & $FFFF]
- lda $1FE4
- jmp [R32_Logic2DOver & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err

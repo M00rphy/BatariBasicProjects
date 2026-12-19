@@ -88,21 +88,37 @@ python3 tools/ray32.py game.r32 [-o outdir]
 Writes `game.bas` and `ray32_common.asm`, `ray32_b0.asm` ... `ray32_b3.asm` into the output directory (default: beside
 the source). Keep those files together when compiling.
 
-## r32 fx and r32 djent (Superchip games)
+## r32 fx, r32 rules and r32 djent (Superchip games)
 
     r32 fx
-    r32 djent music/atdoomsgate.mid
+    r32 djent music/atdoomsgate.mid riff 0@0,2@192,7@256 drums 1 hz 69
+    r32 rules
+      ... batari Basic ...
+    end
 
-`r32 fx` turns the game into a 64K Superchip (EFSC) ROM and adds:
+The kernel is only the engine; **the game is the `r32 rules` block**, plain bB placed in bank 6.
 
-- brick-textured walls (hue taken from `r32 colors walls`);
-- an icon HUD with numbers: enemies left, health, ammo (60 per level, +15 per medkit, max 99);
-- SELECT switches between the 3D view and a top-down 2D view of the same game state;
-- on the death screen, fire retries the level; on the victory screen, fire goes back to the title.
+The engine (`r32 fx`, 64K Superchip): textured walls, the HUD, the top-down 2D view, enemy walking animation and
+gliding, the song player, and these calls:
 
-`r32 djent` plays the in-game song: the riff on one TIA voice, the drums on the other. The arranger (`tools/ray32fx.py`) is written for the track
-layout of `atdoomsgate.mid` (0 riff, 1 drums, 2 guitar, 7 lead); another MIDI needs its own arrangement.
+| call | does |
+|---|---|
+| `gosub R32Move` | turn/walk with collisions (3D) |
+| `gosub R32CollectMed` | marks the medkit on the player's cell in `R32_medmask` |
+| `gosub R32Chase` | moves enemy `R32_target` one cell towards the player |
+| `gosub R32Step2D` | one cell in the joystick direction (2D) |
+| `gosub R32Aim2D` | first enemy straight ahead: `R32_target`, `R32_tray` (2D) |
+| `gosub R32Near2D` | nearest enemy: `R32_target`, `R32_tdist` (2D) |
+| `goto R32Yield` | end of the rules (required) |
 
-Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-5 are taken, no `r32 music3d` at the same time,
-NTSC only (PAL not adapted). The 2D view applies its own rules (damage, medkits, chase), not your `r32 logic`.
-The kernel sources are in `kernel/ray32fx/`; engine hooks are inside `ifconst R32_FX`.
+The rules run after every ray sweep in 3D, and every 4th frame in the 2D view and on the end screens.
+The game writes `R32_ModeW` (0 = 3D, 1 = 2D) and the HUD numbers `R32_Hud1W`, `R32_Hud2W`, `R32_Hud3W`; reads
+`R32_ModeR` and `R32_FreshR` (a level just started; clear it with `R32_FreshW = 0`). Free Superchip bytes for the game,
+with separate read and write names: `R32_Ammo`, `R32_Timer`, `R32_Sel`, `R32_Walk` + `R` or `W`.
+`@LAST@` in the rules is the number of the last level.
+
+`r32 djent` names the riff tracks and where each takes over (`track@step`), the drum track, and the pitch in Hz of the
+MIDI's low D. Sprites (`r32 sprite ...`) are used by both views; `enemy0 near2` / `far2` draw your own walking frame.
+
+Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-6 are taken, no `r32 logic` or `r32 music3d` at the same
+time, NTSC only (PAL not adapted). The HUD icons and the wall texture are still fixed in the engine.

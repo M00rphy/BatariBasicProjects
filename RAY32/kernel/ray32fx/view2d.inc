@@ -10,10 +10,6 @@ View2D
  jsr Kernel2D
  jmp MainReturn
 
-Logic2DOver
- jsr Logic2D
- jmp MainReturn
-
 ; A = cell. Carry set = wall. Keeps A in cell.
 Solid
  sta cell
@@ -55,37 +51,29 @@ PlayerCell
  ora tmp
  rts
 
-Logic2D
- inc tick
- ; walk
- ldx SC_R+SCWalk
- beq L2Walk
- dex
- stx SC_W+SCWalk
- jmp L2Fire
-L2Walk
+; ---- primitives the game calls in the 2D view ----
+; move one cell in the joystick direction (and face it); leaves `cell` = player cell
+Step2D
  ldx #3
-L2Dir
+S2Dir
  lda SWCHA
  and DirBit,x
- beq L2Go
+ beq S2Go
  dex
- bpl L2Dir
- jmp L2Fire
-L2Go
+ bpl S2Dir
+ bmi S2Done
+S2Go
  lda DirAngle,x
  sta angle
- lda #9
- sta SC_W+SCWalk
  stx dy
  jsr PlayerCell
  ldx dy
  clc
  adc DirStep,x
  jsr Solid
- bcs L2Fire
+ bcs S2Done
  jsr EnemyAt
- bcs L2Fire
+ bcs S2Done
  lda cell
  asl
  asl
@@ -97,29 +85,15 @@ L2Go
  and #$f0
  ora #8
  sta py
-L2Fire
- lda cooldown
- beq L2CanFire
- dec cooldown
- jmp L2Items
-L2CanFire
- bit INPT4
- bmi L2Items
- lda SCAmmoR
- beq L2Items
- sec
- sbc #1
- sta SCAmmoW
- lda #14
- sta cooldown
- lda #3
- sta flash
- lda #8
- sta AUDC0
- lda #5
- sta AUDF0
- lda #8
- sta AUDV0
+S2Done
+ jsr PlayerCell
+ sta cell
+ rts
+
+; first enemy straight ahead before a wall: target (255 = none), tray = centre
+Aim2D
+ lda #255
+ sta target
  lda angle
  clc
  adc #4
@@ -133,121 +107,57 @@ L2CanFire
  jsr PlayerCell
  sta dy
  lda #12
- sta P2N
-L2Ray
+ sta paircount
+A2Ray
  lda dy
  clc
  adc dx
  sta dy
  jsr Solid
- bcs L2Items
+ bcs A2Done
  jsr EnemyAt
- bcs L2Hit
- dec P2N
- bne L2Ray
- beq L2Items
-L2Hit
- dec ehp,x
- bne L2Items
- inc kills
- lda kills
- cmp stagecount
- bne L2Items
- lda level
- cmp #R32_NLEVELS-1
- bne L2Next
- lda #3
- sta status
+ bcs A2Hit
+ dec paircount
+ bne A2Ray
+A2Done
  rts
-L2Next
- inc level
- lda #0
- sta castMode
- lda #1
- sta status
+A2Hit
+ stx target
+ lda #16
+ sta tray
  rts
-L2Items
- jsr PlayerCell
- sta cell
- ldx level
- lda WMeds,x
- sta ptr
- lda WMedsHi,x
- sta ptr+1
- ldy #2
-L2Med
- lda (ptr),y
- cmp cell
- bne L2MedN
- lda Bit2D,y
- and medmask
- bne L2MedN
- lda health
- cmp #99
- bcc L2Take
- lda SCAmmoR
- cmp #99
- bcs L2MedN
-L2Take
- lda Bit2D,y
- ora medmask
- sta medmask
- lda health
- clc
- adc #35
- cmp #100
- bcc L2H
- lda #99
-L2H
- sta health
- lda SCAmmoR
- clc
- adc #15
- cmp #100
- bcc L2A
- lda #99
-L2A
- sta SCAmmoW
-L2MedN
- dey
- bpl L2Med
- ; enemies act twice a second: phase 0 walk, phase 16 bite
- lda tick
- and #31
- cmp #7
- bcc L2Chase
- cmp #16
- beq L2Bite
- rts
-L2Bite
+
+; nearest living enemy: target, tdist = steps * 8 (255 = none); leaves `cell` = player cell
+Near2D
+ lda #255
+ sta target
+ sta tdist
  jsr PlayerCell
  sta dy
  ldx #6
-L2B1
+N2Loop
  lda ehp,x
- beq L2B2
+ beq N2Next
  jsr Delta
  lda stepx
  clc
  adc stepy
- cmp #2
- bcs L2B2
- lda health
- sec
- sbc #4
- bcs L2B3
- lda #0
-L2B3
- sta health
- bne L2BDone
- lda #2
- sta status
-L2BDone
- rts
-L2B2
+ cmp #8
+ bcs N2Next
+ asl
+ asl
+ asl
+ cmp tdist
+ bcs N2Next
+ sta tdist
+ stx target
+N2Next
  dex
- bpl L2B1
+ bpl N2Loop
+ jsr PlayerCell
+ sta cell
  rts
+
 ; X = enemy, dy = player cell. stepx/stepy = absolute cell distance.
 Delta
  lda enemy,x
@@ -280,85 +190,6 @@ D1
  adc #1
 D2
  sta stepy
- rts
-L2Chase
- sta P2N ; enemy slot 0..6
- jsr PlayerCell
- sta dy
-L2C1
- ldx P2N
- lda ehp,x
- beq L2CNext
- jsr Delta
- lda stepx
- clc
- adc stepy
- cmp #2
- bcc L2CNext
- cmp #8
- bcs L2CNext
- lda stepx
- beq L2CY
- lda dy
- and #15
- cmp tx ; carry set = player to the right
- lda enemy,x
- adc #0
- bcs L2CXr
-L2CXr
- lda dy
- and #15
- cmp tx
- bcc L2CXl
- lda enemy,x
- clc
- adc #1
- jmp L2CXtry
-L2CXl
- lda enemy,x
- sec
- sbc #1
-L2CXtry
- jsr TryEnemy
- bcs L2CNext
-L2CY
- lda stepy
- beq L2CNext
- ldx P2N
- lda enemy,x
- and #$f0
- sta tmp
- lda dy
- and #$f0
- cmp tmp
- bcc L2CYu
- lda enemy,x
- clc
- adc #16
- jmp L2CYtry
-L2CYu
- lda enemy,x
- sec
- sbc #16
-L2CYtry
- jsr TryEnemy
-L2CNext
- rts
-; A = candidate cell for enemy P2N. Carry set = moved.
-TryEnemy
- cmp dy
- beq TEno
- jsr Solid
- bcs TEno
- jsr EnemyAt
- bcs TEno
- ldx P2N
- lda cell
- sta enemy,x
- sec
- rts
-TEno
- clc
  rts
 
 Prepare2D

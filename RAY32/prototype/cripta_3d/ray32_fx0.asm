@@ -8,13 +8,10 @@ R32_FIClear
  dex
  bpl R32_FIClear
  lda #255
- sta R32_SC_W+R32_SCKeyHP
- sta R32_SC_W+R32_SCKeyAmmo
- sta R32_SC_W+R32_SCKeyCnt
+ sta R32_SC_W+R32_SCKey1
+ sta R32_SC_W+R32_SCKey2
+ sta R32_SC_W+R32_SCKey3
  sta R32_SC_W+R32_SCTarget
- sta R32_SC_W+R32_SCAmmoLvl
- lda #2
- sta R32_SC_W+R32_SCSel
  jmp R32_MainReturn
 
 R32_FxFrame
@@ -29,9 +26,7 @@ R32_FxFrame
 R32_FFAnim
  stx R32_SC_W+R32_SCAnim
  jsr R32_Texture
- jsr R32_Ammo
- jsr R32_ModeSwitch
- jsr R32_Retry
+ jsr R32_ModeChange
  jsr R32_HudNumbers
  jmp R32_MainReturn
 
@@ -79,81 +74,12 @@ R32_TXStore
 R32_TXDone
  rts
 
-; 60 bullets per level, +15 per medkit; health is shown with two digits.
-; The 2D view counts its own shots and medkits.
-R32_Ammo
- lda R32_health
- cmp #100
- bcc R32_AMHp
- lda #99
- sta R32_health
-R32_AMHp
- ; reload on a new level, a retry or console RESET
- lda SWCHB
- and #1
- beq R32_AMLoad
- lda R32_level
- cmp R32_SC_R+R32_SCAmmoLvl
- beq R32_AMShot
-R32_AMLoad
- lda R32_level
- sta R32_SC_W+R32_SCAmmoLvl
- lda #60
- sta R32_SCAmmoW
- lda #0
- sta R32_SC_W+R32_SCPrevMed
-R32_AMShot
- lda R32_flash
- cmp R32_SC_R+R32_SCPrevFlash
- sta R32_SC_W+R32_SCPrevFlash
- bcc R32_AMMed
- beq R32_AMMed
+; the game switched views: rebuild the 3D cache from scratch
+R32_ModeChange
  lda R32_SC_R+R32_SCMode
- bne R32_AMMed
- lda R32_SCAmmoR
- beq R32_AMMed
- sec
- sbc #1
- sta R32_SCAmmoW
-R32_AMMed
- lda R32_medmask
- cmp R32_SC_R+R32_SCPrevMed
- beq R32_AMEmpty
- sta R32_SC_W+R32_SCPrevMed
- cmp #0
- beq R32_AMEmpty
- lda R32_SC_R+R32_SCMode
- bne R32_AMEmpty
- lda R32_SCAmmoR
- clc
- adc #15
- cmp #100
- bcc R32_AMStore
- lda #99
-R32_AMStore
- sta R32_SCAmmoW
-R32_AMEmpty
- lda R32_SCAmmoR
- bne R32_AMDone
- lda #2
- sta R32_cooldown ; holds the trigger while empty
-R32_AMDone
- rts
-
-; SELECT toggles 2D / 3D; both views share the game state
-R32_ModeSwitch
- lda SWCHB
- and #2
- cmp R32_SC_R+R32_SCSel
+ cmp R32_SC_R+R32_SCLastMode
  beq R32_MSDone
- sta R32_SC_W+R32_SCSel
- cmp #0
- bne R32_MSDone
- lda R32_status
- bne R32_MSDone
- lda R32_SC_R+R32_SCMode
- eor #1
- sta R32_SC_W+R32_SCMode
+ sta R32_SC_W+R32_SCLastMode
  lda #0
  ldx #59
 R32_MSClear
@@ -174,68 +100,26 @@ R32_MSClear
 R32_MSDone
  rts
 
-; end screens: fire continues after about one second. Death retries the
-; level; victory goes back to the title (restarts the bB program).
-R32_Retry
- lda R32_status
- cmp #2
- bcc R32_RTNone
- ldx R32_SC_R+R32_SCEndT
- cpx #60
- bcs R32_RTReady
- inx
- stx R32_SC_W+R32_SCEndT
- rts
-R32_RTReady
- bit INPT4
- bmi R32_RTDone
- cmp #3
- beq R32_RTTitle
- lda #0
- sta R32_SC_W+R32_SCEndT
- sta R32_sweeps
- lda #255
- sta R32_SC_W+R32_SCAmmoLvl
- lda #1
- sta R32_status
- rts
-R32_RTTitle
- ldx #5
-R32_RTCopy
- lda R32_RTStub,x
- sta $80,x
- dex
- bpl R32_RTCopy
- jmp $0080
-R32_RTStub .byte $ad,$e0,$1f,$6c,$fc,$1f ; lda bank1 hotspot / jmp (reset)
-R32_RTNone
- lda #0
- sta R32_SC_W+R32_SCEndT
-R32_RTDone
- rts
-
 R32_HudNumbers
- lda R32_health
- cmp R32_SC_R+R32_SCKeyHP
+ lda R32_SC_R+R32_SCHud1
+ cmp R32_SC_R+R32_SCKey1
  beq R32_HU1
- sta R32_SC_W+R32_SCKeyHP
- ldx #R32_HUDHP
+ sta R32_SC_W+R32_SCKey1
+ ldx #R32_HUDCNT
  jsr R32_HNumber
 R32_HU1
- lda R32_SCAmmoR
- cmp R32_SC_R+R32_SCKeyAmmo
+ lda R32_SC_R+R32_SCHud2
+ cmp R32_SC_R+R32_SCKey2
  beq R32_HU2
- sta R32_SC_W+R32_SCKeyAmmo
- ldx #R32_HUDAMMO
+ sta R32_SC_W+R32_SCKey2
+ ldx #R32_HUDHP
  jsr R32_HNumber
 R32_HU2
- lda R32_stagecount
- sec
- sbc R32_kills
- cmp R32_SC_R+R32_SCKeyCnt
+ lda R32_SC_R+R32_SCHud3
+ cmp R32_SC_R+R32_SCKey3
  beq R32_HU3
- sta R32_SC_W+R32_SCKeyCnt
- ldx #R32_HUDCNT
+ sta R32_SC_W+R32_SCKey3
+ ldx #R32_HUDAMMO
  jsr R32_HNumber
 R32_HU3
  rts
@@ -407,8 +291,8 @@ R32_IconBullet
  jmp [R32_MusicTick & $FFFF]
  lda $1FE4
  jmp [R32_View2D & $FFFF]
- lda $1FE4
- jmp [R32_Logic2DOver & $FFFF]
+ lda $1FE5
+ jmp [R32_RulesTop & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err
