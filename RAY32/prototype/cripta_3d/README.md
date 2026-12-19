@@ -1,4 +1,4 @@
-# cripta_3d: the example game
+# WooD (CRIPTA 3D) -- the RAY32 example project
 
 A title screen (batari Basic titlescreen kernel in bank 2) followed by the CRIPTA 3D game: three levels, three enemy
 looks, a boss, medkits and the default rules.

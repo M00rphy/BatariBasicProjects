@@ -1,0 +1,178 @@
+bmp_48x2_1_window = 16
+bmp_48x2_1_height = 16
+
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+ BYTE 0 ; leave this here!
+
+  ;*** The color of each line in the bitmap, in reverse order...
+bmp_48x2_1_colors 
+	BYTE $42
+	BYTE $42
+	BYTE $42
+	BYTE $44
+	BYTE $44
+	BYTE $44
+	BYTE $44
+	BYTE $36
+	BYTE $36
+	BYTE $36
+	BYTE $2a
+	BYTE $2a
+	BYTE $2a
+	BYTE $1c
+	BYTE $1c
+	BYTE $1c
+
+ ifnconst bmp_48x2_1_PF1
+bmp_48x2_1_PF1
+ endif
+        BYTE %00000000
+ ifnconst bmp_48x2_1_PF2
+bmp_48x2_1_PF2
+ endif
+        BYTE %00000000
+ ifnconst bmp_48x2_1_background
+bmp_48x2_1_background
+ endif
+        BYTE $00
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_00
+	BYTE %01110000
+	BYTE %01111000
+	BYTE %01111100
+	BYTE %01111100
+	BYTE %01111110
+	BYTE %01110111
+	BYTE %01110111
+	BYTE %01110011
+	BYTE %01110011
+	BYTE %01110001
+	BYTE %01110001
+	BYTE %01110001
+	BYTE %01110000
+	BYTE %01110000
+	BYTE %01110000
+	BYTE %01110000
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_01
+	BYTE %00000111
+	BYTE %00001111
+	BYTE %00011111
+	BYTE %00011111
+	BYTE %00111111
+	BYTE %01110111
+	BYTE %01110111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11000111
+	BYTE %11000111
+	BYTE %11000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_02
+	BYTE %00001111
+	BYTE %00011111
+	BYTE %00111001
+	BYTE %00111001
+	BYTE %00111001
+	BYTE %00111001
+	BYTE %00111001
+	BYTE %00111001
+	BYTE %00011111
+	BYTE %00001111
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_03
+	BYTE %00000111
+	BYTE %10001111
+	BYTE %11011100
+	BYTE %11011100
+	BYTE %11011100
+	BYTE %11011100
+	BYTE %11011100
+	BYTE %11011100
+	BYTE %10001111
+	BYTE %00000111
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+	BYTE %00000000
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_04
+	BYTE %10000111
+	BYTE %11000111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11100111
+	BYTE %11000111
+	BYTE %10000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+	BYTE %00000111
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
+bmp_48x2_1_05
+	BYTE %11110000
+	BYTE %11111000
+	BYTE %11111100
+	BYTE %00011110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00001110
+	BYTE %00011110
+	BYTE %11111100
+	BYTE %11111000
+	BYTE %11110000
+
+   if >. != >[.+(bmp_48x2_1_height)]
+      align 256
+   endif
+
