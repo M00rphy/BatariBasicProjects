@@ -20,6 +20,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const src=fs.readFileSync(process.argv[3],'utf8');
   await ev(`parseFile(${JSON.stringify(src)});refresh();0`);
   T('opened game.r32: 3 levels',await ev('levels.length')===3);
+  // saving an untouched file must keep the game: keys, exits and every other block
+  const round=await ev('fullText()'),lines=t=>t.split('\n').map(l=>l.trim()).filter(l=>/^(key|exit|medkit|enemy|r32) /.test(l)&&!/^r32 sprite/.test(l)).sort().join('|');
+  T('save keeps every enemy, medkit, key, exit and r32 block',lines(round)===lines(src));
+  fs.writeFileSync(process.argv[4]+'.roundtrip.r32',round);
   const [,,mx0,my0]=await center('#map');const cell=await ev('Math.floor(512/Math.max(cur().w,cur().h))');
   let GEO=[mx0,my0];const cc=(x,y)=>[GEO[0]+x*cell+cell/2,GEO[1]+y*cell+cell/2];
   // choose tool by clicking the real button, paint by real mouse drag
@@ -32,6 +36,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const n0=await ev('cur().enemies.length');await tb('E');[x,y]=cc(3,8);await click(x,y);
   T('enemy placed with hp 5 look 1',await ev(`cur().enemies.length`)===n0+1&&await ev(`JSON.stringify(cur().enemies.at(-1))`)===JSON.stringify({x:3,y:8,hp:5,look:1}),await ev(`JSON.stringify(cur().enemies.at(-1))`));
   const m0=await ev('cur().meds.length');await tb('M');[x,y]=cc(7,3);await click(x,y);T('medkit placed',await ev('cur().meds.length')===m0+1);
+  await tb('K');[x,y]=cc(5,2);await click(x,y);T('key placed (moves, one per level)',await ev('JSON.stringify(cur().key)')===JSON.stringify({x:5,y:2}));
   await tb('X');[x,y]=cc(3,8);await click(x,y);T('erase removes the enemy',await ev('cur().enemies.length')===n0);
   // level management through the real buttons
   let [bx,by]=await center('#addlv');await click(bx,by);T('add level -> 4 levels, new one selected',await ev('levels.length')===4&&await ev('sel')===3);

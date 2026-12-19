@@ -55,8 +55,8 @@
 </main>
 <script>
 const WALLS = { "#": "#7a8aa8", "2": "#5aa078", "3": "#b0784a" };
-const TOOLS = [["floor", "."], ["wall 1 (#)", "#"], ["wall 2", "2"], ["wall 3", "3"], ["enemy", "E"], ["medkit", "M"], ["erase enemy / medkit", "X"]];
-const SPR = ["enemy0 far","enemy0 near","enemy1 far","enemy1 near","enemy2 far","enemy2 near","medkit far","medkit near"];
+const TOOLS = [["floor", "."], ["wall 1 (#)", "#"], ["wall 2", "2"], ["wall 3", "3"], ["enemy", "E"], ["medkit", "M"], ["key", "K"], ["exit", "Q"], ["erase enemy / item", "X"]];
+const SPR = ["enemy0 far","enemy0 near","enemy1 far","enemy1 near","enemy2 far","enemy2 near","medkit far","medkit near","key far","key near","exit far","exit near"];
 let levels = [], sel = 0, tool = ".", sprites = {}, spname = SPR[0], template = null;
 const $ = id => document.getElementById(id);
 
@@ -84,6 +84,7 @@ function parseFile(text) {
         let k;
         if ((k = /^enemy\s+(\d+)\s*,\s*(\d+)(?:\s+hp\s+(\d+))?(?:\s+look\s+([0-2]))?$/.exec(l))) lv.enemies.push({ x: +k[1], y: +k[2], hp: +(k[3] || 2), look: +(k[4] || 0) });
         else if ((k = /^medkit\s+(\d+)\s*,\s*(\d+)$/.exec(l))) lv.meds.push({ x: +k[1], y: +k[2] });
+        else if ((k = /^(key|exit)\s+(\d+)\s*,\s*(\d+)$/.exec(l))) lv[k[1]] = { x: +k[2], y: +k[3] };
       }
       lv.h = lv.cells.length; lv.w = Math.max(...lv.cells.map(r => r.length));
       for (const r of lv.cells) while (r.length < lv.w) r.push("#");
@@ -104,6 +105,7 @@ function levelText(lv) {
   const o = ["r32 level", "  map"]; for (const r of lv.cells) o.push("    " + r.join("")); o.push("  end");
   for (const e of lv.enemies) o.push(`  enemy ${e.x},${e.y} hp ${e.hp}` + (e.look ? ` look ${e.look}` : ""));
   for (const m of lv.meds) o.push(`  medkit ${m.x},${m.y}`);
+  for (const n of ["key", "exit"]) if (lv[n]) o.push(`  ${n} ${lv[n].x},${lv[n].y}`);
   o.push("end"); return o.join("\n");
 }
 function spriteText() {
@@ -125,12 +127,18 @@ function drawMap() {
   mx.fillStyle = "#fff"; mx.font = (S * .45) + "px sans-serif"; mx.fillText("P", 1 * S + S * .35, 1 * S + S * .68);
   for (const e of lv.enemies) { mx.fillStyle = ["#e04b4b", "#e08a2e", "#c64bd0"][e.look]; mx.beginPath(); mx.arc(e.x * S + S / 2, e.y * S + S / 2, S * .32, 0, 7); mx.fill(); mx.fillStyle = "#fff"; mx.font = (S * .4) + "px sans-serif"; mx.fillText(e.hp, e.x * S + S * .38, e.y * S + S * .66); }
   for (const m of lv.meds) { mx.fillStyle = "#3ddc84"; mx.fillRect(m.x * S + S * .25, m.y * S + S * .25, S * .5, S * .5); mx.fillStyle = "#000"; mx.fillText("+", m.x * S + S * .33, m.y * S + S * .65); }
+  for (const [n, colour, mark] of [["key", "#ffd83d", "K"], ["exit", "#7fe0a0", "Q"]]) if (lv[n]) { const p = lv[n]; mx.fillStyle = colour; mx.fillRect(p.x * S + S * .2, p.y * S + S * .2, S * .6, S * .6); mx.fillStyle = "#000"; mx.fillText(mark, p.x * S + S * .33, p.y * S + S * .65); }
   checks();
 }
 function checks() {
   const lv = cur(), w = [], max = /music3d/.test(template || "") ? 6 : 7;
   if (lv.enemies.length > max) w.push(`${lv.enemies.length} enemies: the limit is ${max}` + (max === 6 ? " (r32 music3d)" : ""));
   if (lv.meds.length > 3) w.push("more than 3 medkits");
+  if (!!lv.key !== !!lv.exit) w.push("a level with a key needs an exit, and the other way round");
+  if (lv.key && lv.meds.length > 1) w.push("a level with key and exit has room for one medkit");
+  if (levels.some((l, i) => l.key && levels.slice(0, i).some(p => !p.key))) w.push("levels with key and exit must come before the others");
+  if ((lv.key || lv.exit) && !/^\s*r32\s+fx\b/mi.test(template || "")) w.push("key and exit need r32 fx");
+  for (const n of ["key", "exit"]) if (lv[n] && lv.cells[lv[n].y]?.[lv[n].x] !== ".") w.push(`${n} ${lv[n].x},${lv[n].y} is not on floor`);
   if (lv.cells[1] && lv.cells[1][1] !== ".") w.push("the player starts at cell 1,1: it must be floor");
   for (const e of lv.enemies) if (lv.cells[e.y]?.[e.x] !== ".") w.push(`enemy ${e.x},${e.y} is not on floor`);
   let open_ = 0; for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) if ((x === 0 || y === 0 || x === lv.w - 1 || y === lv.h - 1) && lv.cells[y][x] === ".") open_++;
@@ -145,10 +153,12 @@ function cellOf(ev) {
 function paintCell(x, y) {
   const lv = cur();
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
-  const rm = () => { lv.enemies = lv.enemies.filter(e => !(e.x === x && e.y === y)); lv.meds = lv.meds.filter(m => !(m.x === x && m.y === y)); };
+  const at = p => p && p.x === x && p.y === y;
+  const rm = () => { lv.enemies = lv.enemies.filter(e => !at(e)); lv.meds = lv.meds.filter(m => !at(m)); for (const n of ["key", "exit"]) if (at(lv[n])) delete lv[n]; };
   if (tool === "X") rm();
   else if (tool === "E") { rm(); lv.cells[y][x] = "."; lv.enemies.push({ x, y, hp: Math.max(1, +$("hp").value || 2), look: +$("look").value || 0 }); }
   else if (tool === "M") { rm(); lv.cells[y][x] = "."; lv.meds.push({ x, y }); }
+  else if (tool === "K" || tool === "Q") { rm(); lv.cells[y][x] = "."; lv[tool === "K" ? "key" : "exit"] = { x, y }; }
   else { lv.cells[y][x] = tool; if (tool !== ".") rm(); }
 }
 let down = false, last = null;
@@ -160,7 +170,7 @@ function paint(ev) {            // paints the cell under the mouse; when draggin
   last = c; drawMap();
 }
 mc.onmousedown = e => { down = true; last = null; paint(e); };
-mc.onmousemove = e => { if (down && !"EM".includes(tool)) paint(e); };
+mc.onmousemove = e => { if (down && !"EMKQ".includes(tool)) paint(e); };
 window.onmouseup = () => { down = false; last = null; };
 
 // ---------- sprites ----------
@@ -193,7 +203,9 @@ function resize() {
   const lv = cur(), w = Math.max(3, Math.min(16, +$("w").value || lv.w)), h = Math.max(3, Math.min(16, +$("h").value || lv.h));
   while (lv.cells.length > h) lv.cells.pop(); while (lv.cells.length < h) lv.cells.push(Array(lv.w).fill("#"));
   for (const r of lv.cells) { while (r.length > w) r.pop(); while (r.length < w) r.push("#"); }
-  lv.w = w; lv.h = h; lv.enemies = lv.enemies.filter(e => e.x < w && e.y < h); lv.meds = lv.meds.filter(m => m.x < w && m.y < h); refresh();
+  lv.w = w; lv.h = h; lv.enemies = lv.enemies.filter(e => e.x < w && e.y < h); lv.meds = lv.meds.filter(m => m.x < w && m.y < h);
+  for (const n of ["key", "exit"]) if (lv[n] && (lv[n].x >= w || lv[n].y >= h)) delete lv[n];
+  refresh();
 }
 $("w").onchange = resize; $("h").onchange = resize;
 $("tools").innerHTML = TOOLS.map(([n, c]) => `<button data-t="${c}">${n}</button>`).join("");

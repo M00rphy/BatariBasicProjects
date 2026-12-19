@@ -90,7 +90,7 @@ def djent(path, out, parts, drum_track, hz):
     drum = {35: 0, 36: 0, 41: 0, 38: 1, 40: 1, 52: 2}
     for s, l, a in sorted(tr[drum_track], key=lambda x: drum.get(x[2], 0)):
         if s < steps and a in drum: drums[s] = 0xc0 | drum[a]
-    (out / "fxmusic.inc").write_text("".join(_tab(n, v, True) for n, v in (("MusA0", riff[:256]), ("MusA1", riff[256:]), ("MusB0", drums[:256]), ("MusB1", drums[256:]))))
+    _w(out / "fxmusic.inc", "".join(_tab(n, v, True) for n, v in (("MusA0", riff[:256]), ("MusA1", riff[256:]), ("MusB0", drums[:256]), ("MusB1", drums[256:]))))
 
 def _icon(art):
     return [int(r.replace(".", "0").replace("#", "1"), 2) for r in art][::-1]
@@ -105,6 +105,11 @@ ICONS = {"IBlank": ["........"] * 10,
     "IKing": ["#..##..#", "##.##.##", "########", ".#....#.", ".##..##.", ".######.", "########", "#.####.#", ".##..##.", "........"],
     "IMed": ["........", "..####..", "########", "###..###", "#......#", "###..###", "########", "........", "........", "........"]}
 
+def _w(path, text):
+    """write UTF-8 with LF line endings on every OS"""
+    with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
+
+
 def level_data(levels, colors, out, sprites, art):
     """levels: ray32.py level dicts; walls: the level wall colours ('$9c'...)."""
     n = len(levels)
@@ -114,15 +119,15 @@ def level_data(levels, colors, out, sprites, art):
     hud = num("hud", ["1e", "0e", "04"]); mp = num("map", ["8a", "0e", "46", "ca", "1e"])
     if len(hud) != 3: raise SystemExit("ray32: error: colors hud: left, right, background")
     if len(mp) != 5: raise SystemExit("ray32: error: colors map: enemy0 enemy1 enemy2 medkit player")
-    (out / "fxdata0.inc").write_text(_tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
+    _w(out / "fxdata0.inc", _tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
         + "".join(f"HudColor{k} = ${v:02x}\n" for k, v in zip("LRB", hud)) + f"MeColor = ${mp[4]:02x}\n")
     if len(levels) > 3: raise SystemExit("ray32: error: r32 fx supports up to 3 levels")
     for k in range(3):
         rows = [r for _, r in levels[min(k, len(levels) - 1)]["map"]]
-        (out / f"fxpath{k}.inc").write_text(path_asm(rows))
-    (out / "fxsfx.inc").write_text(_tab("SfxTab", sfx_table(art.get("sfx", {}))[0]))
+        _w(out / f"fxpath{k}.inc", path_asm(rows))
+    _w(out / "fxsfx.inc", _tab("SfxTab", sfx_table(art.get("sfx", {}))[0]))
     # HUD icons are stored bottom row first; this file is included on a page boundary
-    (out / "fxicons.inc").write_text("".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))
+    _w(out / "fxicons.inc", "".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))
     def solid(lv, x, y):
         rows = [r for _, r in lv["map"]]
         return 0 if y < len(rows) and x < len(rows[y]) and rows[y][x] in ".0 " else 1
@@ -157,4 +162,4 @@ def level_data(levels, colors, out, sprites, art):
         art = sprites.get((name, "far"))   # the game's own art, two blank rows below
         if art: icons[icon] = ([0, 0] + (art if len(art) == 8 else art[::2])[::-1])[:10]
     o += " align 256\n" + "".join(_tab(k, v) for k, v in icons.items())
-    (out / "fxdata2.inc").write_text(o)
+    _w(out / "fxdata2.inc", o)

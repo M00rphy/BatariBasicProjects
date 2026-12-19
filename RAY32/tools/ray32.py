@@ -434,7 +434,9 @@ def build(out, run):
         else: print("ray32: Stella not found; open " + str(rom) + " in your emulator (https://stella-emu.github.io)")
 
 def new_project(args):
-    dest = Path(args[1]) if len(args) > 1 and not args[1].startswith("-") else Path("mygame")
+    name = args[1] if len(args) > 1 and not args[1].startswith("-") else "mygame"
+    dest = Path(name)
+    if Path.cwd() == HERE.parent and dest.parts == (name,): dest = Path("games") / name   # from the RAY32 folder, next to WooD
     tpl = HERE / "templates" / ("full.r32" if "--full" in args else "starter.r32")
     dest.mkdir(parents=True, exist_ok=True)
     target = dest / "game.r32"

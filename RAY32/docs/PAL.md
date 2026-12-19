@@ -26,10 +26,13 @@ lengths until every frame was exactly 312 lines (other combinations gave 310-313
 environment variables `R32_PAL_VB` and `R32_PAL_OS` when running `ray32.py`. Gameplay speed per frame is the same, so the game runs at 5/6 of the NTSC speed.
 More blank lines also give the ray caster a bit more time per frame.
 
+With `r32 fx` (WooD uses it) the pair is 69 and 70 instead of 40 and 39 (`R32_PAL_FX_VB` / `R32_PAL_FX_OS`); a few frames
+out of a couple of thousand are 313 lines. The `r32 djent` song is not rescaled yet, so in PAL it plays at 5/6 speed.
+
 ## How it was checked (emulator only)
 On `games/wood` built with `--pal` (Javatari with its PAL palette):
 - title screen: 312 lines per frame; 3D: 312 lines in 930 frames with the music playing and the fire button held; all three levels
-  load (5, 6 and 3 enemies) and both end screens draw, always 312 lines;
+  load and both end screens draw, always 312 lines;
 - the 3D view matches the NTSC one colour for colour as far as the palettes allow (blue walls and ceiling, grey floor, the enemy in a pale
   flesh tone instead of gold); the converted title and end screens read correctly;
 - the 3D music runs at the same real speed (183 steps of 5 frames = 18.3 s);

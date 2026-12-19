@@ -735,7 +735,14 @@ TorchRadarRow .byte 0,0,1,1,2,2,4,4,5,5,9
  ; 11 bytes per heading (E, S, W, N): the 11 double-scanline entries of the weapon strip, two per cell row.
  ; (A page crossing costs one cycle on some lines; the two nops removed from each line leave room for it.)
 RadarArrow
+ ifconst R32_FX ; the FX strip shows 9 entries, not 11: arrows drawn to fit
+ .byte $40,$c0,$c0,$f0,$f0,$f0,$c0,$c0,$40,0,0 ; east
+ .byte $60,$60,$60,$60,$60,$f0,$f0,$60,$60,0,0 ; south
+ .byte $20,$30,$30,$f0,$f0,$f0,$30,$30,$20,0,0 ; west
+ .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,0,0 ; north
+ else
  .byte $40,$40,$c0,$c0,$f0,$f0,$c0,$c0,$40,$40,0 ; east
  .byte $60,$60,$60,$60,$60,$60,$f0,$f0,$60,$60,0 ; south
  .byte $20,$20,$30,$30,$f0,$f0,$30,$30,$20,$20,0 ; west
  .byte $60,$60,$f0,$f0,$60,$60,$60,$60,$60,$60,0 ; north
+ endif

@@ -145,6 +145,7 @@ game_text = (_g + "\n"
              + with_custom("", game_custom(), gd_spec) + "\n" + gd_gen)
 PAL = os.environ.get("R32_REGION", "ntsc").lower() == "pal"
 PAL_VBLANK, PAL_OVERSCAN = int(os.environ.get("R32_PAL_VB", 72)), int(os.environ.get("R32_PAL_OS", 66))   # TIM64T values: 43 / 37 on NTSC
+PAL_FX_VBLANK, PAL_FX_OVERSCAN = int(os.environ.get("R32_PAL_FX_VB", 69)), int(os.environ.get("R32_PAL_FX_OS", 70))   # with r32 fx: 40 / 39 on NTSC
 
 def pal_main(t):
     """PAL build of main.inc: longer blanking (312 lines instead of 262) and PAL colour bytes."""
@@ -156,6 +157,8 @@ def pal_main(t):
     t, n = re.subn(r"(?m)^ lda #\$(ce|02|0e|1c|44|4a)$", lambda m: " lda #$%02x" % to_pal(int(m.group(1), 16)), t); assert n >= 10, n
     for old_, new_ in ((" lda #43\n sta TIM64T", f" lda #{PAL_VBLANK}\n sta TIM64T"), (" lda #37\n sta TIM64T", f" lda #{PAL_OVERSCAN}\n sta TIM64T")):
         assert t.count(old_) == 1, old_; t = t.replace(old_, new_)
+    for old_, new_ in ((" lda #40\n sta TIM64T", f" lda #{PAL_FX_VBLANK}\n sta TIM64T"), (" lda #39\n sta TIM64T", f" lda #{PAL_FX_OVERSCAN}\n sta TIM64T")):
+        assert t.count(old_) == 1, old_; t = t.replace(old_, new_)      # the r32 fx timers
     return t
 
 def main_src():

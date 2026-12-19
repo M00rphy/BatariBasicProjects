@@ -35,7 +35,7 @@ else:
             if run(f"wood builds ({region})", [sys.executable, str(R / "tools" / "ray32.py"), "game.r32", *flag, "--build"], cwd=g):
                 sym = next((g / n for n in ("game.bas.sym", "game.bas.symbol.txt") if (g / n).exists()), g / "game.bas.sym")      # the name depends on the compiler build
                 env = dict(os.environ, ROM=str(g / "game.bas.bin"), SYM=str(sym), STD=region)
-                run(f"wood plays correctly in the emulator ({region})", [node, str(R / "tests" / "emu" / "cripta_test.cjs")], env=env)
+                run(f"wood plays correctly in the emulator ({region})", [node, str(R / "tests" / "emu" / "wood_test.cjs")], env=env)
 
 def find_chrome():
     c = os.environ.get("CHROME")

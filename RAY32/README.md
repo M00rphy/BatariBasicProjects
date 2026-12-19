@@ -107,7 +107,7 @@ For developers **without** Atari Dev Studio, the optional convenience scripts us
 
 ```sh
 bash RAY32/setup.sh --install-deps
-bash RAY32/play.sh
+bash RAY32/play.sh                 # WooD (or: bash RAY32/play.sh path/to/game.r32)
 ```
 
 The setup installs the pinned official bB 1.9 WASM release locally under `RAY32/.toolchain/` (SHA-256 verified) and optionally installs missing Node.js, Python, curl and Stella with apt. No global bB changes. The build script outputs the native `game.bas.bin` plus the reference-named copy in the project build directory.
