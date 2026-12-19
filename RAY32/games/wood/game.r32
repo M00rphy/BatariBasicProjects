@@ -487,8 +487,12 @@ RPlay
 RTurn
   rem 64 headings. cast mode 0 = every ray is recast, so the whole view changes together
   R32_castMode = 0
-  if joy0left then R32_angle = R32_angle - 1
-  if joy0right then R32_angle = R32_angle + 1
+  rem turn speed: one heading per picture and two on every 4th ("& 1" turns faster still)
+  R32_mask = 1
+  R32_tmp = R32_tick & 3
+  if R32_tmp = 0 then R32_mask = 2
+  if joy0left then R32_angle = R32_angle - R32_mask
+  if joy0right then R32_angle = R32_angle + R32_mask
   R32_angle = R32_angle & 63
   gosub R32Move
   goto RItems
