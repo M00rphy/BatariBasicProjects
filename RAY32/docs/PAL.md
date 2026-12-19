@@ -27,7 +27,7 @@ environment variables `R32_PAL_VB` and `R32_PAL_OS` when running `ray32.py`. Gam
 More blank lines also give the ray caster a bit more time per frame.
 
 ## How it was checked (emulator only)
-On `prototype/cripta_3d` built with `--pal` (Javatari with its PAL palette):
+On `games/wood` built with `--pal` (Javatari with its PAL palette):
 - title screen: 312 lines per frame; 3D: 312 lines in 930 frames with the music playing and the fire button held; all three levels
   load (5, 6 and 3 enemies) and both end screens draw, always 312 lines;
 - the 3D view matches the NTSC one colour for colour as far as the palettes allow (blue walls and ceiling, grey floor, the enemy in a pale

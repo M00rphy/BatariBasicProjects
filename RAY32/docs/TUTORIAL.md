@@ -156,7 +156,7 @@ r32 level
 end
 ```
 `ray32.py` sees that you declared `bank 2` and does not generate a spare one. Build with `--build` as usual.
-Example project: `prototype/cripta_3d` (title images from the AnimsRevenge project): the title appears, FIRE starts the 3D game,
+Example project: `games/wood` (title images from the AnimsRevenge project): the title appears, FIRE starts the 3D game,
 and the 3D frames are 262 lines. Notes:
 - The title screen kernel draws its own frame (368 lines in that example, a PAL-length frame); that is the kernel's own timing, not RAY32's.
 - The 3D game cannot return to the title screen (the engine owns the RAM); pressing RESET during 3D restarts the 3D game itself, not the title screen (the engine handles RESET).

@@ -91,7 +91,7 @@ What it costs and its limits (this is a different, tighter player than the bB on
 - **Tones:** up to 3 different tones per voice. A new note is re-struck with a one-frame gap; notes tied across steps are not.
 - **Time:** about 100 cycles per frame, taken from the engine's ray-casting budget; the frame stays at 262 lines.
 - The music keeps running through the end screens and the console's RESET (it does not restart).
-Verified in the emulator on `prototype/cripta_3d`: the register log shows the expected notes every step, frames stay at 262
+Verified in the emulator on `games/wood`: the register log shows the expected notes every step, frames stay at 262
 lines, and a gunshot overrides voice 0 for its 2 frames and the song resumes. Not verified: sound on hardware or in
 Stella's audio with this player (the bB player was checked in Stella by recording its audio).
 

@@ -13,7 +13,7 @@ check("greys stay the same", all(to_pal(b) == b for b in (0x00, 0x04, 0x0e)))
 check("luminance is preserved", all((to_pal(b) & 15) == (b & 15) for b in range(0, 256, 2)))
 check("light blue stays light blue (NTSC 9c -> PAL bc)", to_pal(0x9c) == 0xbc)
 with tempfile.TemporaryDirectory() as d:
-    d = Path(d); shutil.copytree(R / "prototype" / "cripta_3d", d / "g", ignore=shutil.ignore_patterns("game.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "includes.bB", "bB.asm", "2600basic*"))
+    d = Path(d); shutil.copytree(R / "games" / "wood", d / "g", ignore=shutil.ignore_patterns("game.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "build", "includes.bB", "bB.asm", "2600basic*"))
     for region, flag in (("ntsc", []), ("pal", ["--pal"])):
         r = subprocess.run([sys.executable, str(R / "tools" / "ray32.py"), "game.r32", *flag, "--build"], cwd=d / "g", capture_output=True, text=True, encoding="utf-8", errors="replace")
         built = (d / "g" / "game.bas.bin"); check(f"{region}: builds a 64K ROM", r.returncode == 0 and built.exists() and built.stat().st_size == 65536)

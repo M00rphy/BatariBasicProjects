@@ -2,7 +2,7 @@
 """Run every RAY32 check with one command:  python3 tests/run_all.py [--quick]
 
   1. Python self-tests (music tool, PAL colours + NTSC/PAL builds)
-  2. builds prototype/cripta_3d for NTSC and PAL and plays each in a headless emulator (tests/emu)
+  2. builds games/wood for NTSC and PAL and plays each in a headless emulator (tests/emu)
   3. drives both browser editors in headless Chrome (skipped if Chrome or Node 22+ is missing)
 --quick skips the browser tests. Needs batari Basic (see docs/GETTING_STARTED.md) and, for step 2, `python3 tests/emu/get_javatari.py` once.
 """
@@ -31,11 +31,11 @@ elif not (R / ".toolchain" / "javatari" / "src" / "main").exists(): skip("emulat
 else:
     with tempfile.TemporaryDirectory() as d:
         for region, flag in (("NTSC", []), ("PAL", ["--pal"])):
-            g = Path(d) / region; shutil.copytree(R / "prototype" / "cripta_3d", g, ignore=shutil.ignore_patterns("game.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "includes.bB", "bB.asm", "2600basic*"))
-            if run(f"cripta_3d builds ({region})", [sys.executable, str(R / "tools" / "ray32.py"), "game.r32", *flag, "--build"], cwd=g):
+            g = Path(d) / region; shutil.copytree(R / "games" / "wood", g, ignore=shutil.ignore_patterns("game.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "build", "includes.bB", "bB.asm", "2600basic*"))
+            if run(f"wood builds ({region})", [sys.executable, str(R / "tools" / "ray32.py"), "game.r32", *flag, "--build"], cwd=g):
                 sym = next((g / n for n in ("game.bas.sym", "game.bas.symbol.txt") if (g / n).exists()), g / "game.bas.sym")      # the name depends on the compiler build
                 env = dict(os.environ, ROM=str(g / "game.bas.bin"), SYM=str(sym), STD=region)
-                run(f"cripta_3d plays correctly in the emulator ({region})", [node, str(R / "tests" / "emu" / "cripta_test.cjs")], env=env)
+                run(f"wood plays correctly in the emulator ({region})", [node, str(R / "tests" / "emu" / "cripta_test.cjs")], env=env)
 
 def find_chrome():
     c = os.environ.get("CHROME")
@@ -55,7 +55,7 @@ elif not (node and chrome): skip("browser editor tests", "needs Node 22+ and Chr
 else:
     os.environ["CHROME"] = chrome
     with tempfile.TemporaryDirectory() as d:
-        run("level editor in Chrome", [node, str(R / "tests" / "level_editor_browser_test.cjs"), str(R / "tools" / "level_editor.html"), str(R / "prototype" / "cripta_3d" / "game.r32"), f"{d}/l.r32", f"{d}/l.png"])
+        run("level editor in Chrome", [node, str(R / "tests" / "level_editor_browser_test.cjs"), str(R / "tools" / "level_editor.html"), str(R / "games" / "wood" / "game.r32"), f"{d}/l.r32", f"{d}/l.png"])
         run("music editor in Chrome", [node, str(R / "tests" / "music_editor_browser_test.cjs"), str(R / "tools" / "music_editor.html"), f"{d}/m.r32m", f"{d}/m.png"])
 
 bad = [n for n, ok in results if ok is False]

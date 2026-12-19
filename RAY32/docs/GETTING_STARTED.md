@@ -23,10 +23,10 @@ Windows `winget install BytecodeAlliance.Wasmtime`. `ray32.py` also finds Wasmti
 If you already use Atari Dev Studio nothing needs to be installed: it is found automatically.
 
 ## 1. Look at the demo
-`prototype/cripta_3d/game.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
+`games/wood/game.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
 
 ```
-cd prototype/cripta_3d
+cd games/wood
 python3 ../../tools/ray32.py game.r32      # writes game.bas + ray32_common.asm + ray32_b0..b3.asm
 ```
 Then compile `game.bas` as usual (Atari Dev Studio **F5** on `game.bas`, or `2600basic.sh game.bas`).
@@ -45,7 +45,7 @@ batari Basic is found automatically (see "Installing batari Basic" above).
 Controls (default rules): joystick left/right turn, up/back walk, **fire** shoots, console RESET restarts.
 
 ## 2. Make your own game
-1. Copy `prototype/cripta_3d/` to a new folder (keep `game.r32` only; generated files are rebuilt).
+1. Copy `games/wood/` to a new folder (without `build/`; generated files are rebuilt). Under a `games/` folder everything is generated in `build/`; elsewhere, next to `game.r32`.
 2. Edit the maps and enemies in `game.r32` ([R32_LANGUAGE.md](R32_LANGUAGE.md)).
 3. Re-run `ray32.py`, compile `game.bas`.
 

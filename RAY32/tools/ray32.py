@@ -449,7 +449,8 @@ def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
     if args[0] == "new": return new_project(args)
-    src = Path(args[0]); SRC_DIR = src.resolve().parent; out = Path(args[args.index("-o") + 1]) if "-o" in args else src.parent
+    src = Path(args[0]); SRC_DIR = src.resolve().parent; # games kept under a games/ folder get everything generated in their build/; any other project stays flat
+    out = Path(args[args.index("-o") + 1]) if "-o" in args else (src.parent / "build" if SRC_DIR.parent.name == "games" else src.parent)
     out.mkdir(parents=True, exist_ok=True)
     text = src.read_text(encoding="utf-8")
     rm = re.search(r"(?mi)^\s*r32\s+region\s+(ntsc|pal)\b", text)      # known before parsing: music and colours depend on it
@@ -507,6 +508,8 @@ def main():
     if FX.get("on"):
         for k in range(3): gen += [f" bank {13 + k}", " asm", f' include "ray32_path{k}.asm"', "end", ""]
     _w((out / "game.bas"), "\n".join(gen))
+    title = SRC_DIR / "titlescreen"   # bB includes it relative to game.bas
+    if title.is_dir() and out.resolve() != SRC_DIR: shutil.copytree(title, out / "titlescreen", dirs_exist_ok=True)
     env = dict(os.environ, R32_REGION=REGION["name"], R32_FX="1" if FX.get("on") else "0")
     subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL, env=env)
     print(f"ray32: wrote {out / 'game.bas'} + ray32_*.asm  ({len(levels)} levels).")

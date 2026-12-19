@@ -18,6 +18,6 @@ floor; at most 7 enemies per level (6 if the file uses `r32 music3d`) and 3 medk
 Wall numbers: `#` is wall type 1, `2` and `3` are the other two wall colours (see `r32 colors`).
 
 Checked in a real headless Chrome with real mouse events (`tests/level_editor_browser_test.cjs`, 17 steps: drag-painting, tools, hp/look,
-level add/move/delete, resize, sprite pixels, warnings) and by compiling the saved file. Also: opening `prototype/cripta_3d/game.r32` and saving gives the same file; an edited file (wall + enemy painted) compiles.
+level add/move/delete, resize, sprite pixels, warnings) and by compiling the saved file. Also: opening `games/wood/game.r32` and saving gives the same file; an edited file (wall + enemy painted) compiles.
 Small differences when saving: `look 0` is omitted (it is the default), and a comment placed between two sprite blocks
 ends up after the sprite blocks. Not checked: editing with a touch screen; the editor does not read `r32 text` or colours.

@@ -1,4 +1,8 @@
-# WooD (CRIPTA 3D) -- the RAY32 example project
+# WooD
+
+You edit `game.r32`. `python3 ../../tools/ray32.py game.r32 --build --run` writes everything generated (and the ROM,
+`game.bas.bin`) into `build/`, which is not versioned; with Atari Dev Studio open `build/game.bas` and press F5.
+`art/` holds the title pictures (turned into `titlescreen/` with `tools/png2title.py`).
 
 A title screen (batari Basic titlescreen kernel in bank 2) followed by the CRIPTA 3D game: three levels, three enemy
 looks, a boss, medkits and the default rules.

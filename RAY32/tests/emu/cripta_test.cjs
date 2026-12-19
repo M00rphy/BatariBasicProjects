@@ -1,4 +1,4 @@
-// Plays prototype/cripta_3d in the headless emulator and checks the engine's behaviour.
+// Plays games/wood in the headless emulator and checks the engine's behaviour.
 // Env: ROM, SYM (from `ray32.py game.r32 --build`), STD=NTSC|PAL, SHOT_DIR (optional: saves screenshots)
 const assert = require('assert'), path = require('path'), e = require('./ef.cjs');
 const PAL = (process.env.STD || 'NTSC') === 'PAL', LINES = PAL ? 312 : 262;

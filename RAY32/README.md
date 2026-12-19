@@ -120,6 +120,7 @@ If using an existing bB toolchain, use its stock `2600basic.sh game.bas` (Linux/
 RAY32/
   kernel/                  modular kernel sources (developers only)
   dist/single/             the SDK: 2 kernel files + starter, open the folder and press F5
+  games/wood/              WooD, the game built on the engine (edit game.r32)
   examples/cripta/         native bB source, original maps and sprites, SDK copy
   dist/                    standalone SDK zip and tested reference ROM
   tests/                   timing and input validation
