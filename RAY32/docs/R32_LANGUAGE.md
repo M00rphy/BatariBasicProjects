@@ -21,7 +21,7 @@ The bB titlescreen kernel works in front of the game (see TUTORIAL 6b). `python3
 writes the title images (two lines of up to 6 letters) without any art tool.
 
 ## Creating a project
-`ray32.py new <folder>` writes a commented starter `game.r32`; add `--full` for the big example (intro, sprites, 3 levels, sound, tuning constants).
+`ray32.py new <folder>` writes a commented starter named after the folder; add `--full` for the big example (intro, sprites, 3 levels, sound, tuning constants).
 
 ## `r32 level` (1-8 per game, in order)
 ```

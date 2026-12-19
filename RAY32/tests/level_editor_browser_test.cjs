@@ -19,7 +19,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // load the cripta project through the same function the Open button uses
   const src=fs.readFileSync(process.argv[3],'utf8');
   await ev(`parseFile(${JSON.stringify(src)});refresh();0`);
-  T('opened game.r32: 3 levels',await ev('levels.length')===3);
+  T('opened WooD.r32: 3 levels',await ev('levels.length')===3);
   // saving an untouched file must keep the game: keys, exits and every other block
   const round=await ev('fullText()'),lines=t=>t.split('\n').map(l=>l.trim()).filter(l=>/^(start|key|exit|medkit|enemy|r32) /.test(l)&&!/^r32 sprite/.test(l)).sort().join('|');
   T('save keeps every enemy, medkit, key, exit and r32 block',lines(round)===lines(src));

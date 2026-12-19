@@ -43,7 +43,7 @@ def main():
         print("\nNOTE: the compiler runs on Wasmtime, which was not found on your PATH. Install it:")
         print("  Linux / macOS:  curl https://wasmtime.dev/install.sh -sSf | bash")
         print("  Windows:        winget install BytecodeAlliance.Wasmtime      (or the installer from https://wasmtime.dev)")
-    print("\nNext:  python3 tools/ray32.py games/wood/game.r32 --build --run")
+    print("\nNext:  python3 tools/ray32.py games/wood/WooD.r32 --build --run")
 
 if __name__ == "__main__":
     main()

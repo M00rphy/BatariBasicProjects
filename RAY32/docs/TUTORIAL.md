@@ -12,7 +12,7 @@ python3 /path/to/RAY32/tools/ray32.py new mygame            # commented starter 
 python3 /path/to/RAY32/tools/ray32.py new mygame --full     # big example: intro screen, custom sprites,
                                                             # 3 levels, colours, sound effects, tunable constants
 ```
-Both create `mygame/game.r32` and print the build command. Every part of the files is commented, so you can
+Both create `mygame/mygame.r32` (`new` names it after the folder; the examples below call it `game.r32`, so the outputs are `game.bas` and `game.bas.bin`) and print the build command. Every part of the files is commented, so you can
 learn by editing them. `--full` is organised as: 1. tuning constants, 2. your own bB intro, 3. colours and
 sprites, 4. levels, 5. rules with sound. The sections below explain the same pieces one by one.
 Both templates were built and run in an emulator (the `--full` one: intro, start with FIRE, shooting, kills, levels).

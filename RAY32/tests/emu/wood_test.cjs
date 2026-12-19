@@ -1,5 +1,5 @@
 // Plays games/wood (WooD) in the headless emulator: engine behaviour and the game's rules.
-// Env: ROM, SYM (from `ray32.py game.r32 --build`), STD=NTSC|PAL, SHOT_DIR (optional: saves screenshots)
+// Env: ROM, SYM (from `ray32.py WooD.r32 --build`), STD=NTSC|PAL, SHOT_DIR (optional: saves screenshots)
 const assert = require('assert'), path = require('path'), e = require('./ef.cjs');
 const PAL = (process.env.STD || 'NTSC') === 'PAL', LINES = PAL ? 312 : 262;
 let failed = 0;
@@ -7,7 +7,7 @@ const T = (name, fn) => { try { fn(); console.log('PASS ' + name); } catch (err)
 const frameLengthsOk = () => { const h = e.hist(), odd = Object.entries(h).filter(([k]) => +k !== LINES).reduce((s, [, n]) => s + n, 0); assert(odd <= 2, `frame lengths ${JSON.stringify(h)} (expected ${LINES})`); };
 const shot = n => process.env.SHOT_DIR && e.image(path.join(process.env.SHOT_DIR, n + '.ppm'));
 // what the levels hold comes from the game file, so editing a level does not break the tests
-const levels = require('fs').readFileSync(path.join(__dirname, '../../games/wood/game.r32'), 'utf8').split(/^r32 level/m).slice(1).map(t => {
+const levels = require('fs').readFileSync(path.join(__dirname, '../../games/wood/WooD.r32'), 'utf8').split(/^r32 level/m).slice(1).map(t => {
   const b = t.split(/^r32 /m)[0], at = n => { const m = b.match(new RegExp('^\\s*' + n + '\\s+(\\d+),(\\d+)', 'm')); return m && [+m[1], +m[2]]; };
   return { map: b.split(/^\s*map\s*$/m)[1].split(/^\s*end/m)[0].trim().split(/\s+/), enemies: (b.match(/^\s*enemy /gm) || []).length, medkit: at('medkit'), key: at('key'), exit: at('exit') };
 });
@@ -28,7 +28,7 @@ T('medkit heals +35 once', () => {
   assert(e.mem('R32_health') <= 52, 'a used medkit healed again');
 });
 
-T('every level loads with the enemies of game.r32 (' + levels.map(l => l.enemies).join(', ') + ')', () => {
+T('every level loads with the enemies of WooD.r32 (' + levels.map(l => l.enemies).join(', ') + ')', () => {
   const want = levels.map(l => l.enemies);
   for (let l = 0; l < want.length; l++) { e.poke('R32_level', l); e.poke('R32_status', 1); e.frames(40); assert.equal(e.mem('R32_stagecount'), want[l], 'level ' + l); }
 });
@@ -95,7 +95,7 @@ if (e.sym.R32_MusicTick !== undefined) {
   });
 }
 
-// ---- WooD's rules (r32 rules in game.r32) ----
+// ---- WooD's rules (r32 rules in WooD.r32) ----
 const g = n => e.mem('R32_' + n), EN = e.sym.R32_enemy, EHP = e.sym.R32_ehp;
 const tap = k => { e.press(k, true); e.frames(8); e.press(k, false); e.frames(30); };
 const hps = (first, rest) => { for (let k = 0; k < 7; k++) e.poke(EHP + k, k ? rest : first); };

@@ -4,7 +4,7 @@
 
 Full documentation lives in [docs/](docs/README.md). There are two ways to use RAY32:
 
-1. **64K EF + `tools/ray32.py` (recommended)** -- engine in banks 9-12 of a bB 64K ROM; write `game.r32`, generate `game.bas`. See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
+1. **64K EF + `tools/ray32.py` (recommended)** -- engine in banks 9-12 of a bB 64K ROM; write `<name>.r32`, generate `<name>.bas` and `<name>.bas.bin`. See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 2. **16K F6 standalone** -- `includesfile ray32.inc` (the rest of this README). See [docs/STANDALONE_F6.md](docs/STANDALONE_F6.md).
 
 The bB compiler and libraries are unmodified in both.
@@ -120,7 +120,7 @@ If using an existing bB toolchain, use its stock `2600basic.sh game.bas` (Linux/
 RAY32/
   kernel/                  modular kernel sources (developers only)
   dist/single/             the SDK: 2 kernel files + starter, open the folder and press F5
-  games/wood/              WooD, the game built on the engine (edit game.r32)
+  games/wood/              WooD, the game built on the engine (edit WooD.r32)
   examples/cripta/         native bB source, original maps and sprites, SDK copy
   dist/                    standalone SDK zip and tested reference ROM
   tests/                   timing and input validation

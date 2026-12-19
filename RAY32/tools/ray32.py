@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""RAY32 middleware: turns a friendly WooD.r32 into a plain batari Basic WooD.bas (+ ray32_*.asm).
+"""RAY32 middleware: turns a friendly <name>.r32 into a plain batari Basic <name>.bas (+ ray32_*.asm); the ROM is
+<name>.bas.bin.
 
 The bB compiler and libraries are never touched: this only generates the files that bB compiles.
     python3 ray32.py new <folder> [--full]       create a commented starter game (or the full example)
-    python3 ray32.py WooD.r32 [-o outdir] [--build] [--run]
+    python3 ray32.py <name>.r32 [-o outdir] [--build] [--run]
 
---build  also compiles WooD.bas with the batari Basic found in $bB or in the Atari Dev Studio VS Code extension
+--build  also compiles <name>.bas with the batari Basic found in $bB or in the Atari Dev Studio VS Code extension
 --run    after --build, opens the ROM in Stella (if `stella` is on PATH)
 """
 import glob, os, re, shutil, subprocess, sys
@@ -455,10 +456,22 @@ def find_stella():
         return ["open", "-a", "Stella"]
     return None
 
-def build(out, run):
+def pal_title(folder):
+    """Translate the colour tables (labels *_colors / *_background) of the copied title screen images to PAL."""
+    from palette import to_pal
+    for f in folder.glob("*_image.asm"):
+        lines, colour = f.read_text(encoding="utf-8").split("\n"), False
+        for i, line in enumerate(lines):
+            label = re.match(r"^(\w+)", line)
+            if label: colour = label.group(1).lower().endswith(("colors", "color", "background"))
+            elif colour:
+                lines[i] = re.sub(r"(?i)^(\s+\.?byte\s+)\$([0-9a-f]{2})\b", lambda m: f"{m[1]}${to_pal(int(m[2], 16)):02x}", line)
+        _w(f, "\n".join(lines))
+
+def build(out, run, name):
     bb = find_bb()
     script = bb / ("2600basic.bat" if os.name == "nt" else "2600basic.sh")
-    cmd = [str(script), "WooD.bas"] if os.name == "nt" else ["sh", str(script), "WooD.bas"]
+    cmd = [str(script), f"{name}.bas"] if os.name == "nt" else ["sh", str(script), f"{name}.bas"]
     env = dict(os.environ, bB=str(bb))
     wd = find_wasmtime_dir()
     if wd: env["PATH"] = str(wd) + os.pathsep + env.get("PATH", "")
@@ -467,9 +480,9 @@ def build(out, run):
              "       Linux/macOS: curl https://wasmtime.dev/install.sh -sSf | bash      Windows: winget install BytecodeAlliance.Wasmtime  (or the MSI from https://wasmtime.dev)")
     r = subprocess.run(cmd, cwd=out, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     log = r.stdout + r.stderr
-    rom = out / "WooD.bas.bin"
+    rom = out / f"{name}.bas.bin"
     if not rom.exists() or "Fatal assembly error" in log or "Compilation failed" in log:
-        print(log[-3000:]); fail("batari Basic could not compile WooD.bas (see the log above)")
+        print(log[-3000:]); fail(f"batari Basic could not compile {name}.bas (see the log above)")
     if rom.stat().st_size != 65536:
         fail(f"the ROM is {rom.stat().st_size} bytes instead of 65536: your BASIC (r32 logic or code in banks 1-8/13-16) overflowed a bank. Shorten the logic block.")
     free = re.findall(r"RAY32: bank has \$?([0-9a-fx]+) bytes free", log)
@@ -488,7 +501,7 @@ def new_project(args):
     if Path.cwd() == HERE.parent and dest.parts == (name,): dest = Path("games") / name   # from the RAY32 folder, next to WooD
     tpl = HERE / "templates" / ("full.r32" if "--full" in args else "starter.r32")
     dest.mkdir(parents=True, exist_ok=True)
-    target = dest / "WooD.r32"
+    target = dest / f"{dest.resolve().name}.r32"
     if target.exists(): fail(f"{target} already exists; choose another folder")
     shutil.copy(tpl, target)
     print(f"ray32: created {target} from {tpl.name}.\n       Build it with:  python3 {Path(__file__).resolve()} {target} --build --run")
@@ -500,6 +513,8 @@ def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"): sys.exit(__doc__)
     if args[0] == "new": return new_project(args)
+    stem = Path(args[0]).stem   # the generated .bas and the ROM carry the name of the .r32
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", stem): fail(f"rename {Path(args[0]).name}: the batari Basic scripts only accept letters, digits, _ . - in the name")
     src = Path(args[0]); SRC_DIR = src.resolve().parent; # games kept under a games/ folder get everything generated in their build/; any other project stays flat
     out = Path(args[args.index("-o") + 1]) if "-o" in args else (src.parent / "build" if SRC_DIR.parent.name == "games" else src.parent)
     out.mkdir(parents=True, exist_ok=True)
@@ -559,14 +574,16 @@ def main():
         " asm", " include \"ray32_b3.asm\"", "end", ""]
     if FX.get("on"):
         for k in range(3): gen += [f" bank {13 + k}", " asm", f' include "ray32_path{k}.asm"', "end", ""]
-    _w((out / "WooD.bas"), "\n".join(gen))
-    title = SRC_DIR / "titlescreen"   # bB includes it relative to WooD.bas
-    if title.is_dir() and out.resolve() != SRC_DIR: shutil.copytree(title, out / "titlescreen", dirs_exist_ok=True)
+    _w((out / f"{stem}.bas"), "\n".join(gen))
+    title = SRC_DIR / "titlescreen"   # bB includes it relative to the generated .bas
+    if title.is_dir() and out.resolve() != SRC_DIR:
+        shutil.copytree(title, out / "titlescreen", dirs_exist_ok=True)
+        if REGION["name"] == "pal": pal_title(out / "titlescreen")   # the copy: your art stays NTSC
     env = dict(os.environ, R32_REGION=REGION["name"], R32_FX="1" if FX.get("on") else "0")
     subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL, env=env)
-    print(f"ray32: wrote {out / 'WooD.bas'} + ray32_*.asm  ({len(levels)} levels).")
-    if "--build" in args or "--run" in args: build(out, "--run" in args)
-    else: print("ray32: compile WooD.bas with batari Basic / Atari Dev Studio (or re-run with --build --run).")
+    print(f"ray32: wrote {out / (stem + '.bas')} + ray32_*.asm  ({len(levels)} levels).")
+    if "--build" in args or "--run" in args: build(out, "--run" in args, stem)
+    else: print(f"ray32: compile {stem}.bas with batari Basic / Atari Dev Studio (or re-run with --build --run).")
 
 if __name__ == "__main__":
     main()

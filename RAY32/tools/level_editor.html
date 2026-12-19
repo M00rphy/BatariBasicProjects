@@ -23,8 +23,8 @@
 <body>
 <header>
   <b>RAY32 level and sprite editor</b>
-  <button id="open">Open game.r32</button><input id="file" type="file" accept=".r32,.txt" style="display:none">
-  <button id="save">Save game.r32</button>
+  <button id="open">Open .r32</button><input id="file" type="file" accept=".r32,.txt" style="display:none">
+  <button id="save">Save .r32</button>
   <button id="copy">Copy r32 blocks</button>
   <span class="hint">The edited levels and sprites replace the ones in the file; everything else in it is kept as it was.</span>
 </header>
@@ -217,9 +217,10 @@ $("w").onchange = resize; $("h").onchange = resize;
 $("tools").innerHTML = TOOLS.map(([n, c]) => `<button data-t="${c}">${n}</button>`).join("");
 document.querySelectorAll("#tools button").forEach(b => b.onclick = () => { tool = b.dataset.t; document.querySelectorAll("#tools button").forEach(x => x.classList.toggle("on", x === b)); });
 document.querySelector('#tools button[data-t="#"]').classList.add("on"); tool = "#";
+let openedName = "game.r32";
 $("open").onclick = () => $("file").click();
-$("file").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => { parseFile(t); refresh(); }); };
-$("save").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fullText()], { type: "text/plain" })); a.download = "game.r32"; a.click(); };
+$("file").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => { openedName = f.name; parseFile(t); refresh(); }); };
+$("save").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fullText()], { type: "text/plain" })); a.download = openedName; a.click(); };
 $("copy").onclick = () => { const b = blocks(); navigator.clipboard.writeText(b.L + "\n\n" + b.S).then(() => $("info").textContent = "copied"); };
 levels.push(newLevel()); refresh();
 </script>

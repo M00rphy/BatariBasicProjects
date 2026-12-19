@@ -31,10 +31,10 @@ elif not (R / ".toolchain" / "javatari" / "src" / "main").exists(): skip("emulat
 else:
     with tempfile.TemporaryDirectory() as d:
         for region, flag in (("NTSC", []), ("PAL", ["--pal"])):
-            g = Path(d) / region; shutil.copytree(R / "games" / "wood", g, ignore=shutil.ignore_patterns("game.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "build", "includes.bB", "bB.asm", "2600basic*"))
-            if run(f"wood builds ({region})", [sys.executable, str(R / "tools" / "ray32.py"), "game.r32", *flag, "--build"], cwd=g):
-                sym = next((g / n for n in ("game.bas.sym", "game.bas.symbol.txt") if (g / n).exists()), g / "game.bas.sym")      # the name depends on the compiler build
-                env = dict(os.environ, ROM=str(g / "game.bas.bin"), SYM=str(sym), STD=region)
+            g = Path(d) / region; shutil.copytree(R / "games" / "wood", g, ignore=shutil.ignore_patterns("*.bas*", "*.sym", "*.lst", "bin", "ray32_*.asm", "build", "includes.bB", "bB.asm", "2600basic*"))
+            if run(f"wood builds ({region})", [sys.executable, str(R / "tools" / "ray32.py"), "WooD.r32", *flag, "--build"], cwd=g):
+                sym = next((g / n for n in ("WooD.bas.sym", "WooD.bas.symbol.txt") if (g / n).exists()), g / "WooD.bas.sym")      # the name depends on the compiler build
+                env = dict(os.environ, ROM=str(g / "WooD.bas.bin"), SYM=str(sym), STD=region)
                 run(f"wood plays correctly in the emulator ({region})", [node, str(R / "tests" / "emu" / "wood_test.cjs")], env=env)
 
 def find_chrome():
@@ -55,7 +55,7 @@ elif not (node and chrome): skip("browser editor tests", "needs Node 22+ and Chr
 else:
     os.environ["CHROME"] = chrome
     with tempfile.TemporaryDirectory() as d:
-        run("level editor in Chrome", [node, str(R / "tests" / "level_editor_browser_test.cjs"), str(R / "tools" / "level_editor.html"), str(R / "games" / "wood" / "game.r32"), f"{d}/l.r32", f"{d}/l.png"])
+        run("level editor in Chrome", [node, str(R / "tests" / "level_editor_browser_test.cjs"), str(R / "tools" / "level_editor.html"), str(R / "games" / "wood" / "WooD.r32"), f"{d}/l.r32", f"{d}/l.png"])
         run("music editor in Chrome", [node, str(R / "tests" / "music_editor_browser_test.cjs"), str(R / "tools" / "music_editor.html"), f"{d}/m.r32m", f"{d}/m.png"])
 
 bad = [n for n, ok in results if ok is False]

@@ -1,5 +1,5 @@
 rem WooD (CRIPTA 3D) -- title screen (bB titlescreen kernel, bank 2) + the RAY32 3D game.
-rem Build and run:  python3 ../../tools/ray32.py game.r32 --build --run
+rem Build and run:  python3 ../../tools/ray32.py WooD.r32 --build --run
 rem Everything outside the r32 blocks is plain batari Basic.
 
  set kernel_options pfcolors

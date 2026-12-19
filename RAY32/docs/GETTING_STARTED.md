@@ -23,13 +23,13 @@ Windows `winget install BytecodeAlliance.Wasmtime`. `ray32.py` also finds Wasmti
 If you already use Atari Dev Studio nothing needs to be installed: it is found automatically.
 
 ## 1. Look at the demo
-`games/wood/game.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
+`games/wood/WooD.r32` is a complete game (title screen, 3 levels, enemies, medkits, default rules).
 
 ```
 cd games/wood
-python3 ../../tools/ray32.py game.r32      # writes game.bas + ray32_common.asm + ray32_b0..b3.asm
+python3 ../../tools/ray32.py WooD.r32      # writes WooD.bas + ray32_common.asm + ray32_b0..b3.asm
 ```
-Then compile `game.bas` as usual (Atari Dev Studio **F5** on `game.bas`, or `2600basic.sh game.bas`).
+Then compile `WooD.bas` as usual (Atari Dev Studio **F5** on it, or `2600basic.sh WooD.bas`). The generated files and the ROM take the name of your `.r32`.
 The ROM is 65,536 bytes and boots straight into the 3D game.
 
 **One step from VS Code (recommended).** Atari Dev Studio only compiles `.bas` files, so it cannot run a `.r32` by itself.

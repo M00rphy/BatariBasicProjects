@@ -75,7 +75,7 @@ fi
 if (( TOOLCHAIN_ONLY )); then
   command -v wasmtime >/dev/null || echo "NOTE: the compiler runs on Wasmtime, which is not installed yet: curl https://wasmtime.dev/install.sh -sSf | bash"
   echo "batari Basic 1.9 is ready in $TC"
-  echo "tools/ray32.py finds it by itself:  python3 tools/ray32.py game.r32 --build --run"
+  echo "tools/ray32.py finds it by itself:  python3 tools/ray32.py games/wood/WooD.r32 --build --run"
   exit 0
 fi
 # Force the tested local toolchain only for this build; ignore stale global bB/DASM settings.
