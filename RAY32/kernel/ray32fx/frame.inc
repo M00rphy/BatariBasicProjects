@@ -116,6 +116,8 @@ MSDone
  rts
 
 HudNumbers
+ lda SC_R+SCMode
+ bne HU3 ; the 2D view has no HUD: leave that time to the map
  lda SC_R+SCHud1
  cmp SC_R+SCKey1
  beq HU1

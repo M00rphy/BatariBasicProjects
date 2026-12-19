@@ -702,7 +702,9 @@ TorchL .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
 TorchR .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
 TorchColor .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
 TorchColorFlash .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
+ ifconst R32_WIDE
 MWideOff .byte 4,8 ; half of the added width, far / near
+ endif
 KillBits .byte 0,1,3,7,15,31,63,127
 HPbits
  .byte 0,128,128,128,128,128,128,128,128,128,128,128,128,192,192,192

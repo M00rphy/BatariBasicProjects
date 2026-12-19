@@ -255,7 +255,9 @@ RWalk
   if joy0left then R32_WalkW = 2
   if joy0right then R32_WalkW = 2
 RNear
-  gosub R32XNear2D
+  rem on the ticks when somebody hunts there is no time to look around too
+  R32_tmp = R32_tick & 3
+  if R32_tmp <> 2 then gosub R32XNear2D
 
   rem ---- both views: medkits (+35 health, +15 bullets) and the nearest enemy
 RItems
@@ -273,6 +275,7 @@ RPick
   R32_s1size = 0
   R32_SfxW = sfx_item
 RChase
+  gosub RHunt
   if R32_target = 255 then goto RHud
   if R32_ehp[R32_target] = 0 then goto RHud
   rem the king is the third enemy of the last level; below 10 health he rages
@@ -298,7 +301,9 @@ RDie
   goto RHud
 RPursue
   if R32_tick & 7 then goto RHud
-  gosub R32XChase
+  R32_tmp = R32_target
+  R32_cell = 30
+  gosub R32XHunt
   goto RHud
 
   rem raging king: bites twice as hard and follows twice as fast
@@ -310,7 +315,9 @@ RBoss
   goto RBitten
 RCharge
   if R32_tick & 3 then goto RHud
-  gosub R32XChase
+  R32_tmp = R32_target
+  R32_cell = 30
+  gosub R32XHunt
 
   rem ---- the three HUD numbers: enemies left, health, bullets
 RHud
@@ -318,6 +325,20 @@ RHud
   R32_Hud2W = R32_health
   R32_Hud3W = R32_AmmoR
   goto R32XYield
+
+  rem ---- the others come looking for you: every 4th tick one of them, if it is
+  rem      within 12 cells, takes a step along the shortest way (round the walls)
+RHunt
+  rem ticks 2, 6, 10...: never on the same one as the chase of the enemy you see
+  R32_tmp = R32_tick & 3
+  if R32_tmp <> 2 then return thisbank
+  R32_tmp = R32_tick / 4
+  R32_tmp = R32_tmp & 7
+  if R32_tmp = 7 then return thisbank
+  if R32_tmp = R32_target then return thisbank
+  R32_cell = 12
+  gosub R32XHunt
+  return thisbank
 
   rem ---- one shot: only the centred visible enemy can be hit
 RShoot
@@ -542,4 +563,19 @@ R32Start
 end
  asm
  include "ray32_b3.asm"
+end
+
+ bank 13
+ asm
+ include "ray32_path0.asm"
+end
+
+ bank 14
+ asm
+ include "ray32_path1.asm"
+end
+
+ bank 15
+ asm
+ include "ray32_path2.asm"
 end

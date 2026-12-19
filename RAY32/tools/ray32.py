@@ -460,7 +460,7 @@ def main():
     used = {int(n) for n in re.findall(r"(?m)^\s*bank\s+(\d+)", user_code)} | {1}
     fxbanks = {}
     if FX.get("on"):
-        if used & {3, 4, 5, 6}: fail("r32 fx uses banks 3-6")
+        if used & {3, 4, 5, 6, 13, 14, 15}: fail("r32 fx uses banks 3-6 and 13-15")
         import ray32fx
         ray32fx.djent(SRC_DIR / FX["song"], out, FX["riff"], FX["drums"], FX["hz"])
         ray32fx.level_data(levels, colors, out, sprites, ART)
@@ -468,7 +468,7 @@ def main():
             fxbanks[n] = "\n".join([f" bank {n}", " asm", f' include "ray32_{key}.asm"', "end", ""])
     if FX.get("on"):
         rules = FX["rules"]
-        for name in ("Move", "CollectMed", "Chase", "Step2D", "Aim2D", "Near2D", "Yield"):
+        for name in ("Move", "CollectMed", "Chase", "Step2D", "Aim2D", "Near2D", "Hunt", "Yield"):
             rules = re.sub(rf"\bR32{name}\b", f"R32X{name}", rules)   # calls that cross banks
         rules = rules.replace("@LAST@", str(len(levels) - 1))
         consts = [f" const sfx_{n} = {v}" for n, v in ray32fx.sfx_table(ART.get("sfx", {}))[1].items()]
@@ -490,6 +490,8 @@ def main():
         " asm", " include \"ray32_b2.asm\"", "end",
         " bank 12", "R32Start", *start,
         " asm", " include \"ray32_b3.asm\"", "end", ""]
+    if FX.get("on"):
+        for k in range(3): gen += [f" bank {13 + k}", " asm", f' include "ray32_path{k}.asm"', "end", ""]
     _w((out / "game.bas"), "\n".join(gen))
     env = dict(os.environ, R32_REGION=REGION["name"], R32_FX="1" if FX.get("on") else "0")
     subprocess.run([sys.executable, str(HERE / "bundle_ef.py"), str(out)], check=True, stdout=subprocess.DEVNULL, env=env)

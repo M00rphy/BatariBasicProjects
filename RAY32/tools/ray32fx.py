@@ -45,6 +45,35 @@ def sfx_table(sfx):
     return data, start
 
 
+def path_tables(rows):
+    """Per level: cell -> floor number, and for every goal cell the first step from every floor cell (2 bits)."""
+    grid = [(r + "1" * 16)[:16] for r in rows]
+    floor = [x | y << 4 for y, r in enumerate(grid) for x, c in enumerate(r) if c in ".0"]
+    number = {c: i for i, c in enumerate(floor)}
+    steps = (1, 16, -1, -16)                      # right, down, left, up
+    idx = [number.get(c, 255) for c in range(len(grid) * 16)]
+    table = []
+    for goal in floor:
+        first, queue = {goal: 0}, [goal]
+        for c in queue:                           # breadth first, outwards from the goal
+            for d, s in enumerate(steps):
+                n = c - s                         # from n, step s reaches c
+                if n in number and n not in first and abs((n & 15) - (c & 15)) <= 1:
+                    first[n] = d; queue.append(n)
+        packed = [0] * ((len(floor) + 3) // 4)
+        for i, c in enumerate(floor): packed[i >> 2] |= first.get(c, 0) << (2 * (i & 3))
+        table.append(packed)
+    return idx, table
+
+
+def path_asm(rows):
+    idx, table = path_tables(rows)
+    o = _tab(".idx", idx or [255])
+    for name, half in ((".lo", "<"), (".hi", ">")):       # short lines: DASM limits the operands per line
+        o += name + "\n" + "".join(" .byte " + ",".join(f"{half}.r{i}" for i in range(k, min(k + 8, len(table)))) + "\n" for k in range(0, len(table), 8))
+    return o + "".join(_tab(f".r{i}", t) for i, t in enumerate(table))
+
+
 def djent(path, out, parts, drum_track, hz):
     """At Doom's Gate arrangement (tracks: 0 riff, 1 drums, 2 guitar, 7 lead). One byte per 16th note and channel.
     Channel 1 plays only the riff (the shot sound never cuts it), channel 0 only the drums. The TIA cannot play the
@@ -87,6 +116,10 @@ def level_data(levels, colors, out, sprites, art):
     if len(mp) != 5: raise SystemExit("ray32: error: colors map: enemy0 enemy1 enemy2 medkit player")
     (out / "fxdata0.inc").write_text(_tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
         + "".join(f"HudColor{k} = ${v:02x}\n" for k, v in zip("LRB", hud)) + f"MeColor = ${mp[4]:02x}\n")
+    if len(levels) > 3: raise SystemExit("ray32: error: r32 fx supports up to 3 levels")
+    for k in range(3):
+        rows = [r for _, r in levels[min(k, len(levels) - 1)]["map"]]
+        (out / f"fxpath{k}.inc").write_text(path_asm(rows))
     (out / "fxsfx.inc").write_text(_tab("SfxTab", sfx_table(art.get("sfx", {}))[0]))
     # HUD icons are stored bottom row first; this file is included on a page boundary
     (out / "fxicons.inc").write_text("".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))

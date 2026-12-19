@@ -117,6 +117,8 @@ R32_MSDone
  rts
 
 R32_HudNumbers
+ lda R32_SC_R+R32_SCMode
+ bne R32_HU3 ; the 2D view has no HUD: leave that time to the map
  lda R32_SC_R+R32_SCHud1
  cmp R32_SC_R+R32_SCKey1
  beq R32_HU1

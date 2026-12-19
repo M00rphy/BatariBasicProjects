@@ -1,9 +1,9 @@
- if (* & $1FFF) > 7968
- echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7968), "bytes"
+ if (* & $1FFF) > 7952
+ echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7952), "bytes"
  err
  endif
- echo "RAY32 FX: free before the call block", (7968 - (* & $1FFF))
- ds (7968 - (* & $1FFF)), 0
+ echo "RAY32 FX: free before the call block", (7952 - (* & $1FFF))
+ ds (7952 - (* & $1FFF)), 0
  lda $1FEA
  jsr [R32Move & $FFFF]
  lda $1FE5
@@ -26,6 +26,11 @@
  rts
  lda $1FE4
  jsr [R32_Near2D & $FFFF]
+ lda $1FE5
+ rts
+ ldx R32_level
+ lda $1FEC,x
+ jsr [R32_HuntCode & $FFFF]
  lda $1FE5
  rts
  lda $1FEA

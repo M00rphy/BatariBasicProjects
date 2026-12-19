@@ -1879,12 +1879,12 @@ R32_GReverse
  .byte 11,139,75,203,43,171,107,235,27,155,91,219,59,187,123,251
  .byte 7,135,71,199,39,167,103,231,23,151,87,215,55,183,119,247
  .byte 15,143,79,207,47,175,111,239,31,159,95,223,63,191,127,255
- if (* & $1FFF) > 7968
- echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7968), "bytes"
+ if (* & $1FFF) > 7952
+ echo "*** RAY32 ERROR: bank too big for the rules call block. Remove about", ((* & $1FFF) - 7952), "bytes"
  err
  endif
- echo "RAY32 FX: free before the call block", (7968 - (* & $1FFF))
- ds (7968 - (* & $1FFF)), 0
+ echo "RAY32 FX: free before the call block", (7952 - (* & $1FFF))
+ ds (7952 - (* & $1FFF)), 0
  lda $1FEA
  jsr [R32Move & $FFFF]
  lda $1FE5
@@ -1907,6 +1907,11 @@ R32_GReverse
  rts
  lda $1FE4
  jsr [R32_Near2D & $FFFF]
+ lda $1FE5
+ rts
+ ldx R32_level
+ lda $1FEC,x
+ jsr [R32_HuntCode & $FFFF]
  lda $1FE5
  rts
  lda $1FEA

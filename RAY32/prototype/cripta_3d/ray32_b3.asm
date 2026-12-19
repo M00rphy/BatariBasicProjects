@@ -758,7 +758,9 @@ R32_TorchColorFlash
  else
  .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
  endif
+ ifconst R32_WIDE
 R32_MWideOff .byte 4,8 ; half of the added width, far / near
+ endif
 R32_KillBits .byte 0,1,3,7,15,31,63,127
 R32_HPbits
  .byte 0,128,128,128,128,128,128,128,128,128,128,128,128,192,192,192

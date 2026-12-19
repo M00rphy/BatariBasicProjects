@@ -109,6 +109,7 @@ gliding, the song player, and these calls:
 | `gosub R32Step2D` | one cell in the joystick direction (2D) |
 | `gosub R32Aim2D` | first enemy straight ahead: `R32_target`, `R32_tray` (2D) |
 | `gosub R32Near2D` | nearest enemy: `R32_target`, `R32_tdist` (2D) |
+| `gosub R32Hunt` | enemy `R32_tmp` takes one step along the shortest way to the player, if it is within `R32_cell` cells (straight count) |
 | `goto R32Yield` | end of the rules (required) |
 
 The rules run after every ray sweep in 3D, and every 4th frame in the 2D view and on the end screens.
@@ -120,8 +121,9 @@ with separate read and write names: `R32_Ammo`, `R32_Timer`, `R32_Sel`, `R32_Wal
 `r32 djent` names the riff tracks and where each takes over (`track@step`), the drum track, and the pitch in Hz of the
 MIDI's low D. Sprites (`r32 sprite ...`) are used by both views; `enemy0 near2` / `far2` draw your own walking frame.
 
-Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-6 are taken, no `r32 logic` or `r32 music3d` at the same
-time, NTSC only (PAL not adapted).
+Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-6 and 13-15 are taken, no `r32 logic` or `r32 music3d` at the same
+time, NTSC only (PAL not adapted). The routes for `R32Hunt` are computed at build time from the maps and use
+banks 13-15 (one per level); no RAM.
 
 ### Looks, all from the game file
 
