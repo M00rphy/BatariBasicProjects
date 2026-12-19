@@ -149,6 +149,13 @@ end
 
  rem the weapon at the bottom: 12 cells, colour, colour while firing (with r32 fx the first 9 rows show)
 
+
+
+
+
+ rem sound effects, one line per step: control (0-15), pitch (0-31), volume (1-15), frames
+ rem rules play them with  R32_SfxW = sfx_NAME
+
  bank 3
  asm
  include "ray32_fx0.asm"
@@ -164,6 +171,11 @@ end
  include "ray32_fx2.asm"
 end
 
+ const sfx_hit = 2
+ const sfx_kill = 13
+ const sfx_hurt = 50
+ const sfx_death = 73
+ const sfx_item = 154
  bank 6
  rem the game's rules (r32 rules)
  asm
@@ -176,6 +188,8 @@ end
   rem =====================================================================
   if R32_FreshR = 0 then goto RNotFresh
   R32_FreshW = 0
+  R32_HurtW = 0
+  R32_HitW = 0
   R32_health = 99
   R32_AmmoW = 60
   R32_TimerW = 0
@@ -252,6 +266,7 @@ RPick
   if R32_tmp > 99 then R32_tmp = 99
   R32_AmmoW = R32_tmp
   R32_s1size = 0
+  R32_SfxW = sfx_item
 RChase
   if R32_target = 255 then goto RHud
   if R32_ehp[R32_target] = 0 then goto RHud
@@ -259,11 +274,16 @@ RChase
   if R32_tick & 1 then goto RHud
   if R32_health < 3 then goto RDie
   R32_health = R32_health - 2
+  rem the walls turn red and you hear it
+  R32_HurtW = 20
+  R32_SfxW = sfx_hurt
   goto RHud
 RDie
   R32_health = 0
   R32_status = 2
   R32_TimerW = 0
+  R32_HurtW = 0
+  R32_SfxW = sfx_death
   R32_s0size = 0
   R32_s1size = 0
   AUDV0 = 0
@@ -292,9 +312,11 @@ RShoot
   if R32_tray >= 21 then return thisbank
   if R32_ehp[R32_target] = 0 then return thisbank
   R32_ehp[R32_target] = R32_ehp[R32_target] - 1
-  if R32_ehp[R32_target] > 0 then return thisbank
+  rem the engine blinks the enemy while R32_Hit counts down (a dead one stays until then)
+  if R32_ehp[R32_target] > 0 then R32_HitW = 8 : R32_SfxW = sfx_hit : return thisbank
+  R32_HitW = 24
+  R32_SfxW = sfx_kill
   R32_kills = R32_kills + 1
-  R32_s0size = 0
   if R32_kills <> R32_stagecount then return thisbank
   if R32_level = 2 then R32_status = 3 : R32_TimerW = 0 : return thisbank
   R32_level = R32_level + 1

@@ -92,11 +92,16 @@ R32_SCBeat = 116
 R32_SCMode = 117         ; 0 = 3D, 1 = 2D, written by the game
 R32_SCLastMode = 120
 R32_SCFresh = 119        ; set by the engine when a level starts
-R32_SCAnim = 121         ; 0 or 106: walking frame of the enemy sprite
+R32_SCHurt = 121         ; frames left of the red "you were hit" tint, written by the game
+R32_SCHit = 127          ; frames left of the enemy blinking (hit or dying), written by the game
+R32_SCSfx = 89           ; position in the sound effect table, 0 = none (texture row 79 is never shown)
 R32_SCSmX = 122          ; drawn enemy position (glides towards its cell)
 R32_SCSmY = 123
 R32_SCSmT = 124
 ; names used by the bB rules (read port ...R, write port ...W)
+R32_HurtW = R32_SC_W+R32_SCHurt
+R32_HitW = R32_SC_W+R32_SCHit
+R32_SfxW = R32_SC_W+R32_SCSfx
 R32_ModeR = R32_SC_R+R32_SCMode
 R32_ModeW = R32_SC_W+R32_SCMode
 R32_FreshR = R32_SC_R+R32_SCFresh

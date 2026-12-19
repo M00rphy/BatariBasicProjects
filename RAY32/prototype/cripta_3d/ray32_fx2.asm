@@ -315,6 +315,10 @@ R32_Kernel2D
  sta COLUP0
  ldx R32_level
  lda R32_WallC,x
+ ldx R32_SC_R+R32_SCHurt
+ beq R32_K2Wall
+ lda #$44
+R32_K2Wall
  sta COLUPF
  sec
  lda R32_P2X
@@ -329,6 +333,8 @@ R32_Kernel2D
  lda #0
  sta R32_band ; row counter
 R32_K2Wait
+ bit $285 ; already expired: do not wait a whole timer lap
+ bmi R32_K2Go
  lda INTIM
  bmi R32_K2Go
  bne R32_K2Wait

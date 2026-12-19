@@ -34,6 +34,17 @@ def _midi(path):
 TEXTURE = [2, 2, 0, 4, 2, 2, 0, 6, 4, 4, 4, 0, 8, 6, 6, 6, 6, 0, 8, 6, 6, 6, 6, 6, 0, 8, 8, 8, 8, 8, 8, 8, 8, 0, 10, 8, 8, 8, 8, 8]
 HUDICON = [[60, 126, 219, 219, 255, 118, 42, 0], [56, 56, 254, 254, 254, 56, 56, 0], [16, 56, 56, 56, 56, 124, 124, 0]]
 
+def sfx_table(sfx):
+    """Effects as (control|volume, pitch) per frame, 0 ends one; index 0 means silence."""
+    data, start = [0, 0], {}
+    for name, steps in sfx.items():
+        start[name] = len(data)
+        for cv, f in steps: data += [cv, f]
+        data.append(0)
+    if len(data) > 255: raise SystemExit("ray32: error: r32 sfx blocks are too long (about 120 frames in total)")
+    return data, start
+
+
 def djent(path, out, parts, drum_track, hz):
     """At Doom's Gate arrangement (tracks: 0 riff, 1 drums, 2 guitar, 7 lead). One byte per 16th note and channel.
     Channel 1 plays only the riff (the shot sound never cuts it), channel 0 only the drums. The TIA cannot play the
@@ -76,6 +87,7 @@ def level_data(levels, colors, out, sprites, art):
     if len(mp) != 5: raise SystemExit("ray32: error: colors map: enemy0 enemy1 enemy2 medkit player")
     (out / "fxdata0.inc").write_text(_tab("LevelHue", hue) + _tab("TexLum", art.get("texture", TEXTURE))
         + "".join(f"HudColor{k} = ${v:02x}\n" for k, v in zip("LRB", hud)) + f"MeColor = ${mp[4]:02x}\n")
+    (out / "fxsfx.inc").write_text(_tab("SfxTab", sfx_table(art.get("sfx", {}))[0]))
     # HUD icons are stored bottom row first; this file is included on a page boundary
     (out / "fxicons.inc").write_text("".join(_tab(t, art.get(f"icon{k}", HUDICON[k - 1])[::-1]) for k, t in enumerate(("IconSkull", "IconCross", "IconBullet"), 1)))
     def solid(lv, x, y):

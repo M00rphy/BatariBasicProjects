@@ -32,6 +32,27 @@ MTPlay
  lda tx
  ldx #1
  jsr MTVoice
+ ldx SC_R+SCSfx
+ beq MTShot
+ lda SfxTab,x
+ beq MTSfxEnd
+ and #15
+ sta AUDV0
+ lda SfxTab,x
+ lsr
+ lsr
+ lsr
+ lsr
+ sta AUDC0
+ lda SfxTab+1,x
+ sta AUDF0
+ inx
+ inx
+ stx SC_W+SCSfx
+ jmp MTDone
+MTSfxEnd
+ sta SC_W+SCSfx
+MTShot
  lda flash ; the shot owns channel 0 while it sounds
  bne MTDone
  lda ty
@@ -83,3 +104,4 @@ DrumC .byte 8,8,8
 DrumF .byte 31,8,2
 DrumV .byte 12,8,5
  include "fxmusic.inc"
+ include "fxsfx.inc"

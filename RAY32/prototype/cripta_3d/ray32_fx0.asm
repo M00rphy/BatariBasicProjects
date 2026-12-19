@@ -19,12 +19,18 @@ R32_FxFrame
  clc
  adc #1
  sta R32_SC_W+R32_SCFrame
- ldx #0
- and #16
- beq R32_FFAnim
- ldx #106
-R32_FFAnim
- stx R32_SC_W+R32_SCAnim
+ lda R32_SC_R+R32_SCHurt
+ beq R32_FFHit
+ sec
+ sbc #1
+ sta R32_SC_W+R32_SCHurt
+R32_FFHit
+ lda R32_SC_R+R32_SCHit
+ beq R32_FFRun
+ sec
+ sbc #1
+ sta R32_SC_W+R32_SCHit
+R32_FFRun
  jsr R32_Texture
  jsr R32_ModeChange
  jsr R32_HudNumbers
@@ -32,7 +38,13 @@ R32_FFAnim
 
 ; one wall colour per view row, ten rows per frame after a level change
 R32_Texture
+ lda R32_SC_R+R32_SCMode
+ bne R32_TXDone
  lda R32_level
+ ldx R32_SC_R+R32_SCHurt
+ beq R32_TXKey
+ ora #$80 ; hurt: the same bricks in red
+R32_TXKey
  cmp R32_SC_R+R32_SCTarget
  beq R32_TXGo
  sta R32_SC_W+R32_SCTarget
@@ -40,10 +52,14 @@ R32_Texture
  sta R32_SC_W+R32_SCIndex
 R32_TXGo
  ldy R32_SC_R+R32_SCIndex
- cpy #80
+ cpy #79
  bcs R32_TXDone
  ldx R32_level
  lda R32_LevelHue,x
+ ldx R32_SC_R+R32_SCTarget
+ bpl R32_TXHue
+ lda #$40
+R32_TXHue
  sta R32_ptr
  lda #10
  sta R32_tmp
@@ -64,7 +80,7 @@ R32_TXGot
  ora R32_ptr
  sta R32_SC_W+10,y
  iny
- cpy #80
+ cpy #79
  bcs R32_TXStore
  dec R32_tmp
  bne R32_TXCopy
@@ -208,6 +224,10 @@ R32_HudKernel
  ldy #7
  sta WSYNC
  lda #R32_HudColorB
+ ldx R32_SC_R+R32_SCHurt
+ beq R32_HKBack
+ lda #$42
+R32_HKBack
  sta COLUBK
  jmp R32_HRow
  align 256

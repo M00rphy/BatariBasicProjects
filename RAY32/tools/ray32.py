@@ -173,6 +173,18 @@ def parse(text):
             rows = art_bytes([l for _, l in body if l.strip()], i + 1)
             if len(rows) != 8: fail("a HUD icon has 8 rows", i + 1)
             ART[f"icon{w[2]}"] = rows; i = i2
+        elif kind == "sfx":
+            if len(w) != 3 or not re.fullmatch(r"\w+", w[2]): fail("use: r32 sfx NAME, then lines 'control pitch volume frames'", i + 1)
+            body, i2 = block(i)
+            steps = []
+            for ln, l in body:
+                t = l.split(";")[0].split()
+                if not t: continue
+                if len(t) != 4 or not all(x.isdigit() for x in t): fail("sfx lines: control(0-15) pitch(0-31) volume(1-15) frames", ln)
+                c, f, v, n = map(int, t)
+                if c > 15 or f > 31 or not 1 <= v <= 15 or n < 1: fail("sfx out of range: control 0-15, pitch 0-31, volume 1-15", ln)
+                steps += [(c << 4 | v, f)] * n
+            ART.setdefault("sfx", {})[w[2]] = steps; i = i2
         elif kind == "texture":
             body, i2 = block(i)
             v = [int(x) for _, l in body for x in re.split(r"[,\s]+", l.split(";")[0].strip()) if x]
@@ -456,7 +468,8 @@ def main():
         for name in ("Move", "CollectMed", "Chase", "Step2D", "Aim2D", "Near2D", "Yield"):
             rules = re.sub(rf"\bR32{name}\b", f"R32X{name}", rules)   # calls that cross banks
         rules = rules.replace("@LAST@", str(len(levels) - 1))
-        fxbanks[6] = "\n".join([" bank 6", " rem the game's rules (r32 rules)", " asm", "R32_RulesTop", "end", rules,
+        consts = [f" const sfx_{n} = {v}" for n, v in ray32fx.sfx_table(ART.get("sfx", {}))[1].items()]
+        fxbanks[6] = "\n".join([*consts, " bank 6", " rem the game's rules (r32 rules)", " asm", "R32_RulesTop", "end", rules,
                                 " asm", ' include "ray32_rules.asm"', "end", ""])
     spare = [fxbanks.get(n, f" bank {n}\n rem (free bank {n})\n") for n in range(2, 9) if n not in used]
     if any(n > 8 and n < 13 for n in used): fail("banks 9-12 are used by the RAY32 engine; keep your own code in banks 1-8 and 13-16")

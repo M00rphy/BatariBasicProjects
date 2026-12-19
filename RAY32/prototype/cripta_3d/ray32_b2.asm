@@ -91,8 +91,21 @@ R32_GPlay
  inc R32_sweeps
  inc R32_tick
  ; retain the ray results for display; combat uses the same nearest visible entity.
+ ifconst R32_FX
+ lda R32_SC_R+R32_SCHit
+ beq R32_GClear
+ ldx R32_target
+ bmi R32_GHold
+ lda R32_ehp,x
+ beq R32_GHold
+R32_GClear
+ endif
  lda #0
  sta R32_s0size
+ ifconst R32_FX
+R32_GHold
+ lda #0
+ endif
  sta R32_s1size
  lda R32_target
  cmp #255

@@ -108,6 +108,14 @@ R32_MNoView
  jsr R32_WorkVBlank
  jsr R32_RadarCall
  jsr R32_SetupPointers
+ ifconst R32_FX
+ lda #9 ; weapon rows: one less while firing (it sits one row lower)
+ ldx R32_flash
+ beq R32_MRows
+ lda #8
+R32_MRows
+ sta R32_tmp
+ endif
 R32_MWaitV
  ifconst R32_FX
  bit $285
@@ -240,6 +248,12 @@ R32_MWeapon
  sta R32_ptr
  lda #>R32_TorchColorFlash
  sta R32_ptr+1
+ ifconst R32_FX
+ lda #$02 ; two blank panel lines: the recoil
+ sta WSYNC
+ sta COLUBK
+ sta WSYNC
+ endif
 R32_MWeaponNormal
  ; heading arrow of the minimap: GRadar leaves 11 * heading in `row`
  lda R32_row
@@ -291,7 +305,7 @@ R32_MWeaponRow
  sta PF2
  iny
  ifconst R32_FX
- cpy #9
+ cpy R32_tmp
  bcc R32_MWeaponRow
  else
  cpy #11
@@ -599,11 +613,24 @@ R32_MSPLive
  bne R32_MSPEnemyPtr
  lda #48
 R32_MSPEnemyPtr
- ifconst R32_FX
- clc
- adc R32_SC_R+R32_SCAnim
- endif
  sta R32_ptr
+ ifconst R32_FX
+ lda R32_SC_R+R32_SCHit
+ and #2
+ beq R32_MSPShow
+ lda #0
+ sta R32_ptr
+ beq R32_MSPMed
+R32_MSPShow
+ lda R32_SC_R+R32_SCFrame
+ and #16
+ beq R32_MSPStill
+ lda R32_ptr
+ clc
+ adc #106
+ sta R32_ptr
+R32_MSPStill
+ endif
  lda R32_s0kind
  asl
  clc

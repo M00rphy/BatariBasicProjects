@@ -293,6 +293,35 @@ r32 level
   medkit 5,10
 end
 
+rem sound effects, one line per step: control (0-15), pitch (0-31), volume (1-15), frames
+rem rules play them with  R32_SfxW = sfx_NAME
+r32 sfx hit
+  8 12 10 2
+  8 20 7 3
+end
+r32 sfx kill
+  7 8 12 3
+  7 14 10 4
+  7 22 8 5
+  7 31 5 6
+end
+r32 sfx hurt
+  6 24 14 3
+  15 12 12 4
+  6 31 8 4
+end
+r32 sfx death
+  6 12 14 8
+  6 18 12 8
+  6 24 10 10
+  6 31 8 14
+end
+r32 sfx item
+  4 19 8 4
+  4 15 8 4
+  4 9 9 7
+end
+
 r32 rules
   rem =====================================================================
   rem  THE GAME. The engine only draws, plays the song and offers:
@@ -301,6 +330,8 @@ r32 rules
   rem =====================================================================
   if R32_FreshR = 0 then goto RNotFresh
   R32_FreshW = 0
+  R32_HurtW = 0
+  R32_HitW = 0
   R32_health = 99
   R32_AmmoW = 60
   R32_TimerW = 0
@@ -377,6 +408,7 @@ RPick
   if R32_tmp > 99 then R32_tmp = 99
   R32_AmmoW = R32_tmp
   R32_s1size = 0
+  R32_SfxW = sfx_item
 RChase
   if R32_target = 255 then goto RHud
   if R32_ehp[R32_target] = 0 then goto RHud
@@ -384,11 +416,16 @@ RChase
   if R32_tick & 1 then goto RHud
   if R32_health < 3 then goto RDie
   R32_health = R32_health - 2
+  rem the walls turn red and you hear it
+  R32_HurtW = 20
+  R32_SfxW = sfx_hurt
   goto RHud
 RDie
   R32_health = 0
   R32_status = 2
   R32_TimerW = 0
+  R32_HurtW = 0
+  R32_SfxW = sfx_death
   R32_s0size = 0
   R32_s1size = 0
   AUDV0 = 0
@@ -417,9 +454,11 @@ RShoot
   if R32_tray >= 21 then return thisbank
   if R32_ehp[R32_target] = 0 then return thisbank
   R32_ehp[R32_target] = R32_ehp[R32_target] - 1
-  if R32_ehp[R32_target] > 0 then return thisbank
+  rem the engine blinks the enemy while R32_Hit counts down (a dead one stays until then)
+  if R32_ehp[R32_target] > 0 then R32_HitW = 8 : R32_SfxW = sfx_hit : return thisbank
+  R32_HitW = 24
+  R32_SfxW = sfx_kill
   R32_kills = R32_kills + 1
-  R32_s0size = 0
   if R32_kills <> R32_stagecount then return thisbank
   if R32_level = @LAST@ then R32_status = 3 : R32_TimerW = 0 : return thisbank
   R32_level = R32_level + 1

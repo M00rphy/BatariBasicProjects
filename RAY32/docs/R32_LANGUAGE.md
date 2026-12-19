@@ -135,4 +135,23 @@ time, NTSC only (PAL not adapted).
 | `r32 colors` `map` | enemy0, enemy1, enemy2, medkit, player (`r32 fx`) |
 | `r32 colors` `mapwalls` | 2D wall colour per level; defaults to the hue of `walls` (`r32 fx`) |
 
+### Combat feedback (`r32 fx`)
+
+The rules say when, the engine shows it:
+
+| write | effect |
+|---|---|
+| `R32_HurtW = n` | walls, HUD bar and 2D map turn red for n frames |
+| `R32_HitW = n` | the targeted enemy blinks for n frames; one that just died stays on screen until it ends |
+| `R32_SfxW = sfx_NAME` | plays the effect on channel 0 (over the drums and the shot) |
+
+While firing the weapon also kicks down one row. Effects are defined outside the rules:
+
+    r32 sfx hurt
+      6 24 14 3      ; control, pitch, volume, frames
+      15 12 12 4
+    end
+
+About 120 frames in total for all effects. Superchip bytes `R32_Hurt`, `R32_Hit` and `R32_Sfx` are taken by this.
+
 `sky` and `weapon` also work without `r32 fx`. Leave any of them out to get the engine's default.

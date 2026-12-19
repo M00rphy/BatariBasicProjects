@@ -18,12 +18,18 @@ FxFrame
  clc
  adc #1
  sta SC_W+SCFrame
- ldx #0
- and #16
- beq FFAnim
- ldx #106
-FFAnim
- stx SC_W+SCAnim
+ lda SC_R+SCHurt
+ beq FFHit
+ sec
+ sbc #1
+ sta SC_W+SCHurt
+FFHit
+ lda SC_R+SCHit
+ beq FFRun
+ sec
+ sbc #1
+ sta SC_W+SCHit
+FFRun
  jsr Texture
  jsr ModeChange
  jsr HudNumbers
@@ -31,7 +37,13 @@ FFAnim
 
 ; one wall colour per view row, ten rows per frame after a level change
 Texture
+ lda SC_R+SCMode
+ bne TXDone
  lda level
+ ldx SC_R+SCHurt
+ beq TXKey
+ ora #$80 ; hurt: the same bricks in red
+TXKey
  cmp SC_R+SCTarget
  beq TXGo
  sta SC_W+SCTarget
@@ -39,10 +51,14 @@ Texture
  sta SC_W+SCIndex
 TXGo
  ldy SC_R+SCIndex
- cpy #80
+ cpy #79
  bcs TXDone
  ldx level
  lda LevelHue,x
+ ldx SC_R+SCTarget
+ bpl TXHue
+ lda #$40
+TXHue
  sta ptr
  lda #10
  sta tmp
@@ -63,7 +79,7 @@ TXGot
  ora ptr
  sta SC_W+10,y
  iny
- cpy #80
+ cpy #79
  bcs TXStore
  dec tmp
  bne TXCopy
@@ -197,6 +213,10 @@ HudKernel
  ldy #7
  sta WSYNC
  lda #HudColorB
+ ldx SC_R+SCHurt
+ beq HKBack
+ lda #$42
+HKBack
  sta COLUBK
  jmp HRow
  align 256

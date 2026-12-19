@@ -20,11 +20,16 @@ SCBeat = 116
 SCMode = 117         ; 0 = 3D, 1 = 2D, written by the game
 SCLastMode = 120
 SCFresh = 119        ; set by the engine when a level starts
-SCAnim = 121         ; 0 or 106: walking frame of the enemy sprite
+SCHurt = 121         ; frames left of the red "you were hit" tint, written by the game
+SCHit = 127          ; frames left of the enemy blinking (hit or dying), written by the game
+SCSfx = 89           ; position in the sound effect table, 0 = none (texture row 79 is never shown)
 SCSmX = 122          ; drawn enemy position (glides towards its cell)
 SCSmY = 123
 SCSmT = 124
 ; names used by the bB rules (read port ...R, write port ...W)
+HurtW = SC_W+SCHurt
+HitW = SC_W+SCHit
+SfxW = SC_W+SCSfx
 ModeR = SC_R+SCMode
 ModeW = SC_W+SCMode
 FreshR = SC_R+SCFresh

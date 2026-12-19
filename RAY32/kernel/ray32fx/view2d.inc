@@ -314,6 +314,10 @@ Kernel2D
  sta COLUP0
  ldx level
  lda WallC,x
+ ldx SC_R+SCHurt
+ beq K2Wall
+ lda #$44
+K2Wall
  sta COLUPF
  sec
  lda P2X
@@ -328,6 +332,8 @@ Kernel2D
  lda #0
  sta band ; row counter
 K2Wait
+ bit $285 ; already expired: do not wait a whole timer lap
+ bmi K2Go
  lda INTIM
  bmi K2Go
  bne K2Wait

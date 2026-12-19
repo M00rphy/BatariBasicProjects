@@ -88,8 +88,21 @@ GPlay
  inc sweeps
  inc tick
  ; retain the ray results for display; combat uses the same nearest visible entity.
+ ifconst R32_FX
+ lda SC_R+SCHit
+ beq GClear
+ ldx target
+ bmi GHold
+ lda ehp,x
+ beq GHold
+GClear
+ endif
  lda #0
  sta s0size
+ ifconst R32_FX
+GHold
+ lda #0
+ endif
  sta s1size
  lda target
  cmp #255
