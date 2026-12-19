@@ -40,6 +40,9 @@ R32_MTiaClear
  sta R32_status
  lda #2
  sta VBLANK
+ ifconst R32_FX
+ jsr R32_FxInitCall
+ endif
 R32_Frame
  lda #2
  sta VBLANK
@@ -50,10 +53,15 @@ R32_Frame
  lda #0
  sta VSYNC
  ; 37 lines of vertical blank: allow enough time for sprite positioning.
+ ifconst R32_FX
+ lda #40
+ sta TIM64T
+ else
  lda #43
  sta TIM64T
  ifconst R32_MUSIC
  jsr R32_MusicTick
+ endif
  endif
  ifconst R32_EXIT
  lda SWCHB
@@ -76,17 +84,35 @@ R32_MNoReset
  beq R32_MUpdateV
  cmp #0
  bne R32_MPosition
+ ifconst R32_FX
+ jmp R32_MPosition
+ endif
  lda R32_ray
  cmp #R32_RayCount
  bcc R32_MPosition
 R32_MUpdateV
  jsr R32_GameCall
 R32_MPosition
+ ifconst R32_FX
+ jsr R32_FxFrameCall
+ jsr R32_MusicCall
+ lda R32_status
+ bne R32_MNoView
+ lda R32_SC_R+R32_SCMode
+ beq R32_MNoView
+ jsr R32_View2DCall
+ jmp R32_MHudOver
+R32_MNoView
+ endif
  jsr R32_SetupSprites
  jsr R32_WorkVBlank
  jsr R32_RadarCall
  jsr R32_SetupPointers
 R32_MWaitV
+ ifconst R32_FX
+ bit $285
+ bmi R32_MWaitVEnd
+ endif
  lda INTIM
  bmi R32_MWaitVEnd
  bne R32_MWaitV
@@ -105,17 +131,27 @@ R32_MLineA
  sta WSYNC
  lda R32_Background,y
  sta COLUBK
+ ifconst R32_FX
+ lda R32_SCTex,y
+ sta COLUPF
+ else
  lda R32_tx
  sta COLUPF
+ endif
  lda R32_r0,x
  sta PF1
  lda R32_r1,x
  sta PF2
  lda (R32_ptr),y
  sta GRP0
+ ifconst R32_FX
+ bit R32_tmp
+ nop
+ else
  nop
  nop
  nop
+ endif
  lda R32_r2,x
  sta PF2
  lda R32_r3,x
@@ -130,6 +166,16 @@ R32_MNoSight
  sta ENAM1
 R32_MLineB
  sta WSYNC
+ ifconst R32_FX
+ lda R32_SCTex,y
+ sta COLUPF
+ lda R32_r0,x
+ bit R32_tmp
+ sta PF1
+ lda R32_r1,x
+ bit R32_tmp
+ sta PF2
+ else
  lda R32_ty
  sta COLUPF
  ; One of the side-masked lines ported from RayCastDraw:
@@ -140,8 +186,18 @@ R32_MLineB
  lda R32_ColorsData+1
  and R32_r1,x
  sta PF2
+ endif
  lda (R32_ptr2),y
  sta GRP1
+ ifconst R32_FX
+ bit R32_tmp
+ lda R32_r2,x
+ bit R32_tmp
+ sta PF2
+ lda R32_r3,x
+ bit R32_tmp
+ sta PF1
+ else
  nop
  nop
  lda R32_ColorsData+2
@@ -150,8 +206,13 @@ R32_MLineB
  lda R32_ColorsData+3
  and R32_r3,x
  sta PF1
+ endif
  iny
+ ifconst R32_FX
+ cpy #79 ; one row less: the icon HUD needs the two lines
+ else
  cpy #80
+ endif
  beq R32_MWeapon
  ldx R32_RenderRows,y
  jmp R32_MLineA
@@ -229,8 +290,17 @@ R32_MWeaponRow
  sta PF1
  sta PF2
  iny
+ ifconst R32_FX
+ cpy #9
+ bcc R32_MWeaponRow
+ else
  cpy #11
  bcc R32_MWeaponRow
+ endif
+ ifconst R32_FX
+ jsr R32_HudCall
+R32_MHudOver
+ else
  ; 8 scanlines HUD. Left: HP bar, right: enemy progress.
  ; compute before the first HUD line, replacing torch PF.
 R32_MHUD
@@ -267,12 +337,24 @@ R32_MHUD
  sta PF0
  sta PF1
  sta PF2
+ endif
  ; 30 overscan lines
  lda #2
  sta VBLANK
+ ifconst R32_FX
+ lda #39
+ sta TIM64T
+ else
  lda #37
  sta TIM64T
+ endif
  jsr R32_WorkOverscan
+ ifconst R32_FX
+ lda R32_flash
+ beq R32_MWaitO
+ dec R32_flash
+ jmp R32_MWaitO
+ endif
  lda R32_flash
  beq R32_MQuiet
  dec R32_flash
@@ -285,6 +367,10 @@ R32_MQuiet
  sta AUDV0
  endif
 R32_MWaitO
+ ifconst R32_FX
+ bit $285
+ bmi R32_MWaitOEnd
+ endif
  lda INTIM
  bmi R32_MWaitOEnd
  bne R32_MWaitO
@@ -298,6 +384,10 @@ R32_WorkVBlank
  lda #12 ; abandon a ray below this many timer ticks (it also covers the work after the last step); 7 overran PAL frames, 15 starved long rays
  sta R32_band
 R32_WVLoop
+ ifconst R32_FX
+ bit $285
+ bmi R32_WDone
+ endif
  lda INTIM
  bmi R32_WDone
  cmp #20
@@ -316,9 +406,21 @@ R32_WVSecond
  jsr R32_Ray1Call
  jmp R32_WVLoop
 R32_WorkOverscan
+ ifconst R32_FX
+ lda R32_status
+ bne R32_MWork
+ lda R32_SC_R+R32_SCMode
+ beq R32_MWork
+ jmp R32_Logic2DCall
+R32_MWork
+ endif
  lda #8
  sta R32_band
 R32_WOLoop
+ ifconst R32_FX
+ bit $285
+ bmi R32_WDone
+ endif
  lda INTIM
  bmi R32_WDone
  cmp #19
@@ -739,11 +841,29 @@ R32_RadarArrow
  include "ray32_music.asm"
  endif
 
+ if (* & $1FFF) > 8040
+ echo "*** RAY32 ERROR: FX bank too big. Remove about", ((* & $1FFF) - 8040), "bytes"
+ err
+ endif
+ echo "RAY32 FX: kernel bank has", (8040 - (* & $1FFF)), "bytes free"
+ ds (8040 - (* & $1FFF)), 0
+ lda $1FE2
+ jmp [R32_FxInit & $FFFF]
+ lda $1FE2
+ jmp [R32_FxFrame & $FFFF]
+ lda $1FE2
+ jmp [R32_HudKernel & $FFFF]
+ lda $1FE3
+ jmp [R32_MusicTick & $FFFF]
+ lda $1FE4
+ jmp [R32_View2D & $FFFF]
+ lda $1FE4
+ jmp [R32_Logic2DOver & $FFFF]
  if (* & $1FFF) > 8080
  echo "*** RAY32 ERROR: this bank is too big (RAY32 code + your BASIC logic). Remove about", ((* & $1FFF) - 8080), "bytes of BASIC"
  err
  endif
- echo "RAY32: bank has", (8080 - (* & $1FFF)), "bytes free"
+ ; (free space reported above)
  ds (8080 - (* & $1FFF)), 0
  lda $1FE8
  jmp [R32_B0 & $FFFF]

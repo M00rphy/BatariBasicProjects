@@ -15,8 +15,9 @@ StartGame
 
 rem title music: written in music/cripta_theme.r32m (a text song or a .mid file works)
 r32 music Theme music/cripta_theme.r32m
-rem music while playing in 3D: the E1M1 approximation (played by the engine itself; max 6 enemies per level)
-r32 music3d music/e1m1.r32m step 5
+rem FX: brick texture, icon HUD with ammo, SELECT = 2D/3D (needs Superchip), and the i n-game song
+r32 fx
+r32 djent music/atdoomsgate.mid
 
  bank 2
  asm
@@ -27,10 +28,40 @@ rem end-screen words (up to 4 letters each)
 r32 text win WIN
 r32 text defeat RIP
 
+rem enemy look 0 (level 1): an original one-eyed alien
+r32 sprite enemy0 far
+  XXXXXX..
+  X.XXXXXX
+  XXXXXXXX
+  XX....XX
+  ...XXXXX
+  XXXXXXXX
+  ...XXXXX
+  .XXX..XX
+end
+r32 sprite enemy0 near
+  ........
+  ........
+  ........
+  ........
+  XXXXXX..
+  X.XXXXXX
+  XXXXXXXX
+  XX....XX
+  ......XX
+  ....XXXX
+  ...XXXXX
+  XXXXXXXX
+  X..XXXXX
+  ...XXXXX
+  ..XX.XXX
+  .XXX..XX
+end
+
 r32 colors
   walls  $9c $4c $6c
   shade  $96 $46 $66
-  sprites $2e $0e $1e
+  sprites $c8 $0e $1e
 end
 
 r32 level

@@ -2,6 +2,11 @@
 
 Dates from `git log` (2026-12-18 for all RAY32 commits on branch `feat/ray32-kernel`; order = history).
 
+## FX options (unreleased)
+
+- `r32 fx` (textured walls, icon HUD with ammo, SELECT 2D/3D, fire restart) and `r32 djent` (two-voice song).
+- Games without them build the same ROM as before.
+
 ## Standalone kernel and Atari Dev Studio integration
 - `e680b7c` RAY32 v0.1 opt-in bB kernel and CRIPTA: Fork Edition port.
 - `4adcc9b` Isolated toolchain bootstrap and Stella launcher.

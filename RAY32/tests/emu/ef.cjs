@@ -10,8 +10,9 @@ for (const f of ['Util', 'ConsoleControls', 'M6502', 'Pia', 'Ram', 'TiaPalettes'
 }
 const bytes = fs.readFileSync(process.env.ROM); if (bytes.length !== 65536) throw new Error('expected a 64K ROM');
 let bank = 15; const cart = Object.create(jt.Cartridge.base); cart.powerOn = () => { bank = 15; };
-cart.read = a => { const n = a & 4095; if (n >= 0xfe0 && n <= 0xfef) bank = n - 0xfe0; return bytes[bank * 4096 + n]; };
-cart.write = a => { const n = a & 4095; if (n >= 0xfe0 && n <= 0xfef) bank = n - 0xfe0; };
+const sc = bytes.slice(0xfff8, 0xfffc).toString() === 'EFSC' ? new Uint8Array(128) : null;   // Superchip: write $f000, read $f080
+cart.read = a => { const n = a & 4095; if (n >= 0xfe0 && n <= 0xfef) bank = n - 0xfe0; if (sc && n >= 128 && n < 256) return sc[n - 128]; return bytes[bank * 4096 + n]; };
+cart.write = (a, v) => { const n = a & 4095; if (n >= 0xfe0 && n <= 0xfef) bank = n - 0xfe0; if (sc && n < 128) sc[n] = v; };
 const cpu = new jt.M6502(), pia = new jt.Pia(), ram = new jt.Ram();
 const audio = { connectAudioSignal(a) { this.signal = a; a.setFps(60); }, disconnectAudioSignal() {}, audioClockPulse() { this.signal?.audioClockPulse(); } };
 const tia = new jt.Tia(cpu, pia, audio), bus = new jt.Bus(cpu, tia, pia, ram); tia.getAudioOutput().connectAudioSocket(audio); bus.setCartridge(cart);

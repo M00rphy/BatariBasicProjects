@@ -1,0 +1,26 @@
+; RAY32 FX: Superchip map. Write port $F000, read port $F080 (64kSC).
+SC_W = $f000
+SC_R = $f080
+SCKeyHP = 0
+SCKeyAmmo = 1
+SCKeyCnt = 2
+SCAmmoW = SC_W+3
+SCAmmoR = SC_R+3
+SCPrevFlash = 4
+SCPrevMed = 5
+SCTarget = 6
+SCIndex = 7
+SCFrame = 8
+SCFrameR = SC_R+SCFrame
+SCFrameW = SC_W+SCFrame
+SCEndT = 9
+SCAmmoLvl = 120
+SCTex = SC_R+10          ; 80 rows of wall colour
+HUDHP = 90
+HUDAMMO = 98
+HUDCNT = 106
+SCStep = 114             ; 2 bytes
+SCBeat = 116
+SCMode = 117
+SCSel = 118
+SCWalk = 119

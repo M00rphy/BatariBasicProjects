@@ -87,3 +87,22 @@ python3 tools/ray32.py game.r32 [-o outdir]
 ```
 Writes `game.bas` and `ray32_common.asm`, `ray32_b0.asm` ... `ray32_b3.asm` into the output directory (default: beside
 the source). Keep those files together when compiling.
+
+## r32 fx and r32 djent (Superchip games)
+
+    r32 fx
+    r32 djent music/atdoomsgate.mid
+
+`r32 fx` turns the game into a 64K Superchip (EFSC) ROM and adds:
+
+- brick-textured walls (hue taken from `r32 colors walls`);
+- an icon HUD with numbers: enemies left, health, ammo (60 per level, +15 per medkit, max 99);
+- SELECT switches between the 3D view and a top-down 2D view of the same game state;
+- on the death screen, fire retries the level; on the victory screen, fire goes back to the title.
+
+`r32 djent` plays the in-game song: the riff on one TIA voice, the drums on the other. The arranger (`tools/ray32fx.py`) is written for the track
+layout of `atdoomsgate.mid` (0 riff, 1 drums, 2 guitar, 7 lead); another MIDI needs its own arrangement.
+
+Limits: up to 3 levels, 12x12 cells in the 2D view, banks 3-5 are taken, no `r32 music3d` at the same time,
+NTSC only (PAL not adapted). The 2D view applies its own rules (damage, medkits, chase), not your `r32 logic`.
+The kernel sources are in `kernel/ray32fx/`; engine hooks are inside `ifconst R32_FX`.

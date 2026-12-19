@@ -305,6 +305,13 @@ R32_R1Wall
  ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
  stx R32_paircount
  ldx R32_hit
+ ifconst R32_FX
+ ; FX (Superchip): only 64 height entries are stored; everything past 43 is 1
+ cpx #64
+ bcc R32_R1HClamp
+ ldx #63
+R32_R1HClamp
+ endif
  lda R32_R1Height,x
  sta R32_height
  lda R32_ray
@@ -548,6 +555,7 @@ R32_R1Height
  .byte 4,4,4,3,3,3,3,3,3,3,2,2,2,2,2,2
  .byte 2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+ ifnconst R32_FX
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
@@ -560,6 +568,7 @@ R32_R1Height
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
  .byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+ endif
 R32_R1Mask
  .byte 128,64,32,16,8,4,2,1,1,2,4,8,16,32,64,128
  .byte 128,64,32,16,8,4,2,1,1,2,4,8,16,32,64,128

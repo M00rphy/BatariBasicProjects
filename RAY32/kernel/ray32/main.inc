@@ -37,6 +37,9 @@ MTiaClear
  sta status
  lda #2
  sta VBLANK
+ ifconst R32_FX
+ jsr FxInitCall
+ endif
 Frame
  lda #2
  sta VBLANK
@@ -47,8 +50,13 @@ Frame
  lda #0
  sta VSYNC
  ; 37 lines of vertical blank: allow enough time for sprite positioning.
+ ifconst R32_FX
+ lda #40
+ sta TIM64T
+ else
  lda #43
  sta TIM64T
+ endif
  lda SWCHB
  and #1
  bne MNoReset
@@ -63,17 +71,35 @@ MNoReset
  beq MUpdateV
  cmp #0
  bne MPosition
+ ifconst R32_FX
+ jmp MPosition
+ endif
  lda ray
  cmp #RayCount
  bcc MPosition
 MUpdateV
  jsr GameCall
 MPosition
+ ifconst R32_FX
+ jsr FxFrameCall
+ jsr MusicCall
+ lda status
+ bne MNoView
+ lda SC_R+SCMode
+ beq MNoView
+ jsr View2DCall
+ jmp MHudOver
+MNoView
+ endif
  jsr SetupSprites
  jsr WorkVBlank
  jsr RadarCall
  jsr SetupPointers
 MWaitV
+ ifconst R32_FX
+ bit $285
+ bmi MWaitVEnd
+ endif
  lda INTIM
  bmi MWaitVEnd
  bne MWaitV
@@ -92,17 +118,27 @@ MLineA
  sta WSYNC
  lda Background,y
  sta COLUBK
+ ifconst R32_FX
+ lda SCTex,y
+ sta COLUPF
+ else
  lda tx
  sta COLUPF
+ endif
  lda r0,x
  sta PF1
  lda r1,x
  sta PF2
  lda (ptr),y
  sta GRP0
+ ifconst R32_FX
+ bit tmp
+ nop
+ else
  nop
  nop
  nop
+ endif
  lda r2,x
  sta PF2
  lda r3,x
@@ -117,6 +153,16 @@ MNoSight
  sta ENAM1
 MLineB
  sta WSYNC
+ ifconst R32_FX
+ lda SCTex,y
+ sta COLUPF
+ lda r0,x
+ bit tmp
+ sta PF1
+ lda r1,x
+ bit tmp
+ sta PF2
+ else
  lda ty
  sta COLUPF
  ; One of the side-masked lines ported from RayCastDraw:
@@ -127,8 +173,18 @@ MLineB
  lda ColorsData+1
  and r1,x
  sta PF2
+ endif
  lda (ptr2),y
  sta GRP1
+ ifconst R32_FX
+ bit tmp
+ lda r2,x
+ bit tmp
+ sta PF2
+ lda r3,x
+ bit tmp
+ sta PF1
+ else
  nop
  nop
  lda ColorsData+2
@@ -137,8 +193,13 @@ MLineB
  lda ColorsData+3
  and r3,x
  sta PF1
+ endif
  iny
+ ifconst R32_FX
+ cpy #79 ; one row less: the icon HUD needs the two lines
+ else
  cpy #80
+ endif
  beq MWeapon
  ldx RenderRows,y
  jmp MLineA
@@ -216,8 +277,17 @@ MWeaponRow
  sta PF1
  sta PF2
  iny
+ ifconst R32_FX
+ cpy #9
+ bcc MWeaponRow
+ else
  cpy #11
  bcc MWeaponRow
+ endif
+ ifconst R32_FX
+ jsr HudCall
+MHudOver
+ else
  ; 8 scanlines HUD. Left: HP bar, right: enemy progress.
  ; compute before the first HUD line, replacing torch PF.
 MHUD
@@ -254,12 +324,24 @@ MHUD
  sta PF0
  sta PF1
  sta PF2
+ endif
  ; 30 overscan lines
  lda #2
  sta VBLANK
+ ifconst R32_FX
+ lda #39
+ sta TIM64T
+ else
  lda #37
  sta TIM64T
+ endif
  jsr WorkOverscan
+ ifconst R32_FX
+ lda flash
+ beq MWaitO
+ dec flash
+ jmp MWaitO
+ endif
  lda flash
  beq MQuiet
  dec flash
@@ -268,6 +350,10 @@ MQuiet
  lda #0
  sta AUDV0
 MWaitO
+ ifconst R32_FX
+ bit $285
+ bmi MWaitOEnd
+ endif
  lda INTIM
  bmi MWaitOEnd
  bne MWaitO
@@ -281,6 +367,10 @@ WorkVBlank
  lda #12 ; abandon a ray below this many timer ticks (it also covers the work after the last step); 7 overran PAL frames, 15 starved long rays
  sta band
 WVLoop
+ ifconst R32_FX
+ bit $285
+ bmi WDone
+ endif
  lda INTIM
  bmi WDone
  cmp #20
@@ -299,9 +389,21 @@ WVSecond
  jsr Ray1Call
  jmp WVLoop
 WorkOverscan
+ ifconst R32_FX
+ lda status
+ bne MWork
+ lda SC_R+SCMode
+ beq MWork
+ jmp Logic2DCall
+MWork
+ endif
  lda #8
  sta band
 WOLoop
+ ifconst R32_FX
+ bit $285
+ bmi WDone
+ endif
  lda INTIM
  bmi WDone
  cmp #19

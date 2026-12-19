@@ -302,6 +302,13 @@ R0Wall
  ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
  stx paircount
  ldx hit
+ ifconst R32_FX
+ ; FX (Superchip): only 64 height entries are stored; everything past 43 is 1
+ cpx #64
+ bcc R0HClamp
+ ldx #63
+R0HClamp
+ endif
  lda R0Height,x
  sta height
  lda ray

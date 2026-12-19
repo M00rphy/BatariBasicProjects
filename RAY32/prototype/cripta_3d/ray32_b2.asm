@@ -127,6 +127,10 @@ R32_GCheckBoss
  endif
 R32_GEnemySize
  ldx R32_tray
+ ifconst R32_FX
+ jsr R32_FxAim
+ ldx R32_tray
+ endif
  lda R32_GRayX,x
  sec
  sbc #4
@@ -302,6 +306,112 @@ R32_GMedNext
  dey
  bpl R32_GMedLoop
  rts
+ ifconst R32_FX
+; FX: the ray that first touches a cell is not where the enemy stands (the sprite jumped from side to
+; side and shots missed). Replace `tray` by the ray that points at the enemy itself: angles in 256
+; units per turn are exactly one ray each. Drawing and the hit test both use tray.
+R32_FxAim
+ ldx R32_target
+ lda R32_enemy,x
+ asl
+ asl
+ asl
+ asl
+ ora #8
+ ldy #0
+ sec
+ sbc R32_px
+ bcs R32_FAdx
+ eor #255
+ adc #1
+ iny
+R32_FAdx
+ sta R32_dx
+ sty R32_stepx ; 1 = enemy to the west
+ lda R32_enemy,x
+ and #$f0
+ ora #8
+ ldy #0
+ sec
+ sbc R32_py
+ bcs R32_FAdy
+ eor #255
+ adc #1
+ iny
+R32_FAdy
+ sta R32_dy
+ sty R32_stepy ; 1 = enemy to the north
+ ; tmp = larger, A = smaller, mask = smaller * 32 / larger
+ ldy #0
+ lda R32_dx
+ cmp R32_dy
+ bcs R32_FAxm
+ iny
+ ldx R32_dy
+ stx R32_tmp
+ bne R32_FAdiv
+R32_FAxm
+ sta R32_tmp
+ lda R32_dy
+R32_FAdiv
+ ldx #5
+R32_FAloop
+ asl
+ bcs R32_FAsub
+ cmp R32_tmp
+ bcc R32_FAno
+R32_FAsub
+ sbc R32_tmp
+ sec
+R32_FAno
+ rol R32_mask
+ dex
+ bne R32_FAloop
+ lda R32_mask
+ and #31
+ tax
+ lda R32_FxAtan,x
+ cpy #0
+ beq R32_FAq
+ eor #255
+ sec
+ adc #64 ; 64 - a
+R32_FAq
+ ldx R32_stepx
+ beq R32_FAe
+ eor #255
+ sec
+ adc #128 ; 128 - a
+R32_FAe
+ ldx R32_stepy
+ beq R32_FAs
+ eor #255
+ clc
+ adc #1
+R32_FAs
+ sta R32_tmp
+ lda R32_angle
+ asl
+ asl
+ asl
+ sta R32_mask
+ lda R32_tmp
+ sec
+ sbc R32_mask
+ clc
+ adc #16
+ cmp #32
+ bcc R32_FAset
+ cmp #144
+ lda #31
+ bcc R32_FAset
+ lda #0
+R32_FAset
+ sta R32_tray
+ rts
+R32_FxAtan
+ .byte 0,1,3,4,5,6,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,25,26,27,28,29,29,30,31,31
+ endif
 R32Chase
 .R32Chase
  ldx R32_target
