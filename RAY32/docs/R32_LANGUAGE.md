@@ -145,6 +145,9 @@ The rules say when, the engine shows it:
 | `R32_HitW = n` | the targeted enemy blinks for n frames; one that just died stays on screen until it ends |
 | `R32_SfxW = sfx_NAME` | plays the effect on channel 0 (over the drums and the shot) |
 
+`r32 wide K` draws enemy look K twice as wide (four times the pixel width when close): a boss. Its behaviour is
+yours, in the rules; CRIPTA's king rages below 10 health.
+
 While firing the weapon also kicks down one row. Effects are defined outside the rules:
 
     r32 sfx hurt

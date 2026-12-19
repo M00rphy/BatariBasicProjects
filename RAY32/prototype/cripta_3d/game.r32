@@ -322,6 +322,16 @@ r32 sfx item
   4 9 9 7
 end
 
+rem the king (enemy look 2) is drawn twice as wide
+r32 wide 2
+
+rem the king gets angry
+r32 sfx rage
+  7 30 12 8
+  2 20 12 8
+  7 30 14 12
+end
+
 r32 rules
   rem =====================================================================
   rem  THE GAME. The engine only draws, plays the song and offers:
@@ -412,10 +422,13 @@ RPick
 RChase
   if R32_target = 255 then goto RHud
   if R32_ehp[R32_target] = 0 then goto RHud
+  rem the king is the third enemy of the last level; below 10 health he rages
+  if R32_level = @LAST@ && R32_target = 2 && R32_ehp[2] < 10 then goto RBoss
   if R32_tdist >= 12 then goto RPursue
   if R32_tick & 1 then goto RHud
   if R32_health < 3 then goto RDie
   R32_health = R32_health - 2
+RBitten
   rem the walls turn red and you hear it
   R32_HurtW = 20
   R32_SfxW = sfx_hurt
@@ -432,6 +445,18 @@ RDie
   goto RHud
 RPursue
   if R32_tick & 7 then goto RHud
+  gosub R32Chase
+  goto RHud
+
+  rem raging king: bites twice as hard and follows twice as fast
+RBoss
+  if R32_tdist >= 12 then goto RCharge
+  if R32_tick & 1 then goto RHud
+  if R32_health < 5 then goto RDie
+  R32_health = R32_health - 4
+  goto RBitten
+RCharge
+  if R32_tick & 3 then goto RHud
   gosub R32Chase
 
   rem ---- the three HUD numbers: enemies left, health, bullets
@@ -455,7 +480,13 @@ RShoot
   if R32_ehp[R32_target] = 0 then return thisbank
   R32_ehp[R32_target] = R32_ehp[R32_target] - 1
   rem the engine blinks the enemy while R32_Hit counts down (a dead one stays until then)
-  if R32_ehp[R32_target] > 0 then R32_HitW = 8 : R32_SfxW = sfx_hit : return thisbank
+  if R32_ehp[R32_target] = 0 then goto RKilled
+  R32_HitW = 8
+  R32_SfxW = sfx_hit
+  rem the warning: a roar and red walls the moment the king starts raging
+  if R32_level = @LAST@ && R32_target = 2 && R32_ehp[2] = 9 then R32_SfxW = sfx_rage : R32_HurtW = 40
+  return thisbank
+RKilled
   R32_HitW = 24
   R32_SfxW = sfx_kill
   R32_kills = R32_kills + 1

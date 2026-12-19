@@ -482,6 +482,19 @@ MLiveSprites
  lda #$25
  sta NUSIZ0
 MEnemyNormal
+ ifconst R32_WIDE
+ lda s0kind
+ cmp #R32_WIDE
+ bne MNotWide
+ lda #$25
+ ldx s0size
+ cpx #2
+ bne MWideSet
+ lda #$27
+MWideSet
+ sta NUSIZ0
+MNotWide
+ endif
  ldx s0kind
  lda SpriteColor,x
  sta COLUP0
@@ -496,6 +509,17 @@ MMedNormal
  sta NUSIZ1
 MSPositions
  lda s0x
+ ifconst R32_WIDE
+ ldx s0kind
+ cpx #R32_WIDE
+ bne MCentred
+ ldx s0size
+ sec
+ sbc MWideOff-1,x
+ bcs MCentred
+ lda #0
+MCentred
+ endif
  ldx #0
  jsr Position
  lda s1x
@@ -678,6 +702,7 @@ TorchL .byte $00,$80,$c0,$e0,$c0,$80,$80,$80,$80,$c0,$c0
 TorchR .byte $10,$30,$30,$70,$30,$10,$10,$10,$10,$30,$30
 TorchColor .byte $1e,$2e,$2c,$3a,$2e,$0c,$f4,$f4,$f2,$f4,$f4
 TorchColorFlash .byte $0e,$1e,$1e,$2e,$1e,$0e,$f4,$f4,$f2,$f4,$f4
+MWideOff .byte 4,8 ; half of the added width, far / near
 KillBits .byte 0,1,3,7,15,31,63,127
 HPbits
  .byte 0,128,128,128,128,128,128,128,128,128,128,128,128,192,192,192

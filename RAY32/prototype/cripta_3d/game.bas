@@ -156,6 +156,10 @@ end
  rem sound effects, one line per step: control (0-15), pitch (0-31), volume (1-15), frames
  rem rules play them with  R32_SfxW = sfx_NAME
 
+ rem the king (enemy look 2) is drawn twice as wide
+
+ rem the king gets angry
+
  bank 3
  asm
  include "ray32_fx0.asm"
@@ -176,6 +180,7 @@ end
  const sfx_hurt = 50
  const sfx_death = 73
  const sfx_item = 154
+ const sfx_rage = 185
  bank 6
  rem the game's rules (r32 rules)
  asm
@@ -270,10 +275,13 @@ RPick
 RChase
   if R32_target = 255 then goto RHud
   if R32_ehp[R32_target] = 0 then goto RHud
+  rem the king is the third enemy of the last level; below 10 health he rages
+  if R32_level = 2 && R32_target = 2 && R32_ehp[2] < 10 then goto RBoss
   if R32_tdist >= 12 then goto RPursue
   if R32_tick & 1 then goto RHud
   if R32_health < 3 then goto RDie
   R32_health = R32_health - 2
+RBitten
   rem the walls turn red and you hear it
   R32_HurtW = 20
   R32_SfxW = sfx_hurt
@@ -290,6 +298,18 @@ RDie
   goto RHud
 RPursue
   if R32_tick & 7 then goto RHud
+  gosub R32XChase
+  goto RHud
+
+  rem raging king: bites twice as hard and follows twice as fast
+RBoss
+  if R32_tdist >= 12 then goto RCharge
+  if R32_tick & 1 then goto RHud
+  if R32_health < 5 then goto RDie
+  R32_health = R32_health - 4
+  goto RBitten
+RCharge
+  if R32_tick & 3 then goto RHud
   gosub R32XChase
 
   rem ---- the three HUD numbers: enemies left, health, bullets
@@ -313,7 +333,13 @@ RShoot
   if R32_ehp[R32_target] = 0 then return thisbank
   R32_ehp[R32_target] = R32_ehp[R32_target] - 1
   rem the engine blinks the enemy while R32_Hit counts down (a dead one stays until then)
-  if R32_ehp[R32_target] > 0 then R32_HitW = 8 : R32_SfxW = sfx_hit : return thisbank
+  if R32_ehp[R32_target] = 0 then goto RKilled
+  R32_HitW = 8
+  R32_SfxW = sfx_hit
+  rem the warning: a roar and red walls the moment the king starts raging
+  if R32_level = 2 && R32_target = 2 && R32_ehp[2] = 9 then R32_SfxW = sfx_rage : R32_HurtW = 40
+  return thisbank
+RKilled
   R32_HitW = 24
   R32_SfxW = sfx_kill
   R32_kills = R32_kills + 1
@@ -338,6 +364,7 @@ end
  bank 9
  asm
 R32_FX = 1
+R32_WIDE = 2
 R32_CUSTOM_LEVELS = 1
 R32_NLEVELS = 3
 
