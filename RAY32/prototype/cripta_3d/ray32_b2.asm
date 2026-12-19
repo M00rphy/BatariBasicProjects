@@ -170,7 +170,33 @@ R32_GDrawMed
  lda R32_medtarget
  cmp #255
  beq R32_GTrigger
+ ifconst R32_FX
+ ldx R32_level
+ lda R32_GMedLo,x
+ sta R32_ptr
+ lda R32_GMedHi,x
+ sta R32_ptr+1
+ ldy R32_medtarget
+ lda (R32_ptr),y
+ jsr R32_FxCell
+ jsr R32_FxBearing
+ pha
+ ifconst R32_KEYS
+ lda #0
+ ldx R32_level
+ cpx #R32_KEYS
+ bcs R32_GPlain
+ ldx R32_medtarget
+ bmi R32_GPlain
+ lda R32_GItemArt,x
+R32_GPlain
+ sta R32_tmp
+ endif
+ pla
+ tax
+ else
  ldx R32_mray
+ endif
  lda R32_GRayX,x
  sec
  sbc #4
@@ -178,6 +204,10 @@ R32_GDrawMed
  lda #1
  sta R32_s1size
  lda #44
+ ifconst R32_KEYS
+ sec
+ sbc R32_tmp
+ endif
  sta R32_s1top
  lda R32_mdist
  cmp #25
@@ -185,6 +215,10 @@ R32_GDrawMed
  lda #2
  sta R32_s1size
  lda #46
+ ifconst R32_KEYS
+ sec
+ sbc R32_tmp
+ endif
  sta R32_s1top
  lda R32_s1x
  sec
@@ -300,6 +334,9 @@ R32_GPickup
  ora R32_tmp
  sta R32_cell
  rts
+ ifconst R32_KEYS
+R32_GItemArt .byte 0,70,140 ; medkit, exit, key
+ endif
 R32CollectMed
 .R32CollectMed
  ldx R32_level
@@ -330,16 +367,7 @@ R32_GMedNext
 R32_FxAim
  ldx R32_target
  lda R32_enemy,x
- asl
- asl
- asl
- asl
- ora #8
- sta R32_tmp ; goal x
- lda R32_enemy,x
- and #$f0
- ora #8
- sta R32_mask ; goal y
+ jsr R32_FxCell
  cpx R32_SC_R+R32_SCSmT
  bne R32_FGSnap
  lda R32_SC_R+R32_SCSmX
@@ -386,6 +414,29 @@ R32_FGSnap
  sta R32_SC_W+R32_SCSmY
 R32_FGDone
  lda R32_SC_R+R32_SCSmX
+ sta R32_tmp
+ lda R32_SC_R+R32_SCSmY
+ sta R32_mask
+ jsr R32_FxBearing
+ sta R32_tray
+ rts
+; A = cell -> its centre in tmp (x) and mask (y); keeps X
+R32_FxCell
+ tay
+ asl
+ asl
+ asl
+ asl
+ ora #8
+ sta R32_tmp
+ tya
+ and #$f0
+ ora #8
+ sta R32_mask
+ rts
+; A = the ray (0..31) that points at tmp, mask
+R32_FxBearing
+ lda R32_tmp
  ldy #0
  sec
  sbc R32_px
@@ -396,7 +447,7 @@ R32_FGDone
 R32_FAdx
  sta R32_dx
  sty R32_stepx ; 1 = enemy to the west
- lda R32_SC_R+R32_SCSmY
+ lda R32_mask
  ldy #0
  sec
  sbc R32_py
@@ -473,7 +524,6 @@ R32_FAs
  bcc R32_FAset
  lda #0
 R32_FAset
- sta R32_tray
  rts
 R32_FxAtan
  .byte 0,1,3,4,5,6,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,25,26,27,28,29,29,30,31,31

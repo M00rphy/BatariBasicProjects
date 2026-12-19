@@ -499,6 +499,16 @@ MNotWide
  lda SpriteColor,x
  sta COLUP0
  lda #$0e
+ ifconst R32_KEYS
+ ldx s1top
+ cpx #100
+ bcc MItemDone ; medkit (44 / 46)
+ lda #$ca ; exit (230 / 232)
+ cpx #200
+ bcs MItemDone
+ lda #$1c ; key (160 / 162)
+MItemDone
+ endif
  sta COLUP1
  lda #$20
  ldx s1size

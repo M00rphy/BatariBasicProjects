@@ -215,6 +215,19 @@ HudKernel
  ldy #7
  sta WSYNC
  lda #HudColorB
+ ifconst R32_KEYS
+ ldx level
+ cpx #R32_KEYS
+ bcs HKNoKey
+ tax
+ lda medmask
+ and #4
+ beq HKKeep
+ ldx #$14
+HKKeep
+ txa
+HKNoKey
+ endif
  ldx SC_R+SCHurt
  beq HKBack
  lda #$42

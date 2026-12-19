@@ -226,6 +226,19 @@ R32_HudKernel
  ldy #7
  sta WSYNC
  lda #R32_HudColorB
+ ifconst R32_KEYS
+ ldx R32_level
+ cpx #R32_KEYS
+ bcs R32_HKNoKey
+ tax
+ lda R32_medmask
+ and #4
+ beq R32_HKKeep
+ ldx #$14
+R32_HKKeep
+ txa
+R32_HKNoKey
+ endif
  ldx R32_SC_R+R32_SCHurt
  beq R32_HKBack
  lda #$42

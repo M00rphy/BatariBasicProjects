@@ -516,6 +516,16 @@ R32_MNotWide
  lda R32_SpriteColor,x
  sta COLUP0
  lda #$0e
+ ifconst R32_KEYS
+ ldx R32_s1top
+ cpx #100
+ bcc R32_MItemDone ; medkit (44 / 46)
+ lda #$ca ; exit (230 / 232)
+ cpx #200
+ bcs R32_MItemDone
+ lda #$1c ; key (160 / 162)
+R32_MItemDone
+ endif
  sta COLUP1
  lda #$20
  ldx R32_s1size

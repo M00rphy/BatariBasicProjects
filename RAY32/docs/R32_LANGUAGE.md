@@ -137,6 +137,14 @@ banks 13-15 (one per level); no RAM.
 | `r32 colors` `map` | enemy0, enemy1, enemy2, medkit, player (`r32 fx`) |
 | `r32 colors` `mapwalls` | 2D wall colour per level; defaults to the hue of `walls` (`r32 fx`) |
 
+### Keys and exits (`r32 fx`)
+
+In an `r32 level` block, `key x,y` and `exit x,y` place two items (they need each other, leave room for one medkit,
+and such levels come before the others). They are collected like medkits (`R32CollectMed`): in `R32_medmask`,
+bit 0 = medkit, bit 1 = exit, bit 2 = key. **What they do is up to the rules**; CRIPTA's: standing on the exit with
+the key starts the next level. Art: `r32 sprite key far|near`, `r32 sprite exit far|near`. The engine shows the key
+yellow and the exit green, and turns the HUD bar gold while you hold the key.
+
 ### Combat feedback (`r32 fx`)
 
 The rules say when, the engine shows it:

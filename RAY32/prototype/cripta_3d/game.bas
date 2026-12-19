@@ -160,6 +160,8 @@ end
 
  rem the king gets angry
 
+ rem the key and the way out (levels 1 and 2)
+
  bank 3
  asm
  include "ray32_fx0.asm"
@@ -179,8 +181,9 @@ end
  const sfx_kill = 13
  const sfx_hurt = 50
  const sfx_death = 73
- const sfx_item = 154
- const sfx_rage = 185
+ const sfx_item = 134
+ const sfx_rage = 165
+ const sfx_key = 206
  bank 6
  rem the game's rules (r32 rules)
  asm
@@ -261,12 +264,25 @@ RNear
 
   rem ---- both views: medkits (+35 health, +15 bullets) and the nearest enemy
 RItems
-  if R32_health < 99 then goto RPick
-  if R32_AmmoR >= 99 then goto RChase
-RPick
   R32_tmp = R32_medmask
   gosub R32XCollectMed
   if R32_medmask = R32_tmp then goto RChase
+  rem levels before the last: item 1 is the way out, item 2 is its key (item 0: medkit)
+  if R32_level = 2 then goto RHeal
+  if R32_medmask{2} && !R32_tmp{2} then R32_SfxW = sfx_key : R32_s1size = 0 : goto RChase
+  if !R32_medmask{1} || R32_tmp{1} then goto RHeal
+  rem standing on the exit: locked without the key
+  if !R32_medmask{2} then R32_medmask = R32_tmp : goto RChase
+  R32_level = R32_level + 1
+  R32_castMode = 0
+  R32_status = 1
+  R32_SfxW = sfx_key
+  goto RHud
+RHeal
+  rem a medkit is left on the floor while you need nothing
+  if R32_health < 99 then goto RPick
+  if R32_AmmoR >= 99 then R32_medmask = R32_tmp : goto RChase
+RPick
   R32_health = R32_health + 35
   if R32_health > 99 then R32_health = 99
   R32_tmp = R32_AmmoR + 15
@@ -385,6 +401,7 @@ end
  bank 9
  asm
 R32_FX = 1
+R32_KEYS = 2
 R32_WIDE = 2
 R32_CUSTOM_LEVELS = 1
 R32_NLEVELS = 3
@@ -407,6 +424,8 @@ R32_MAPW SET 10
  R32_ENEMY 8,8,2,0
  R32_ENEMY 5,7,2,0
  R32_MED 8,5
+ R32_MED 8,7
+ R32_MED 2,8
  ENDM
 
  MAC R32_L1
@@ -431,6 +450,7 @@ R32_MAPW SET 12
  R32_ENEMY 7,8,3,1
  R32_ENEMY 9,6,3,1
  R32_MED 5,6
+ R32_MED 1,9
  R32_MED 10,1
  ENDM
 
@@ -505,10 +525,18 @@ R32_CUSTOM_ASSETS = 1
  R32_PAGE R32_SpriteMedFar
  R32_AT 80
  .byte 60,126,102,66,66,102,126,60
+ R32_AT 150
+ .byte 60,102,219,189,189,189,189,189
+ R32_AT 220
+ .byte 120,204,204,120,24,30,24,28
  R32_PAGEEND
  R32_PAGE R32_SpriteMedNear
  R32_AT 80
  .byte 60,60,126,126,102,102,66,66,66,66,102,102,126,126,60,60
+ R32_AT 150
+ .byte 24,60,102,219,189,165,165,165,165,165,165,165,189,189,189,255
+ R32_AT 220
+ .byte 120,120,204,204,204,120,120,24,24,30,30,24,24,28,28
  R32_PAGEEND
  ENDM
  MAC R32_WALLCOLORS

@@ -155,7 +155,33 @@ GDrawMed
  lda medtarget
  cmp #255
  beq GTrigger
+ ifconst R32_FX
+ ldx level
+ lda GMedLo,x
+ sta ptr
+ lda GMedHi,x
+ sta ptr+1
+ ldy medtarget
+ lda (ptr),y
+ jsr FxCell
+ jsr FxBearing
+ pha
+ ifconst R32_KEYS
+ lda #0
+ ldx level
+ cpx #R32_KEYS
+ bcs GPlain
+ ldx medtarget
+ bmi GPlain
+ lda GItemArt,x
+GPlain
+ sta tmp
+ endif
+ pla
+ tax
+ else
  ldx mray
+ endif
  lda GRayX,x
  sec
  sbc #4
@@ -163,6 +189,10 @@ GDrawMed
  lda #1
  sta s1size
  lda #44
+ ifconst R32_KEYS
+ sec
+ sbc tmp
+ endif
  sta s1top
  lda mdist
  cmp #25
@@ -170,6 +200,10 @@ GDrawMed
  lda #2
  sta s1size
  lda #46
+ ifconst R32_KEYS
+ sec
+ sbc tmp
+ endif
  sta s1top
  lda s1x
  sec
@@ -285,6 +319,9 @@ GPickup
  ora tmp
  sta cell
  rts
+ ifconst R32_KEYS
+GItemArt .byte 0,70,140 ; medkit, exit, key
+ endif
 R32CollectMed
 .R32CollectMed
  ldx level
@@ -315,16 +352,7 @@ GMedNext
 FxAim
  ldx target
  lda enemy,x
- asl
- asl
- asl
- asl
- ora #8
- sta tmp ; goal x
- lda enemy,x
- and #$f0
- ora #8
- sta mask ; goal y
+ jsr FxCell
  cpx SC_R+SCSmT
  bne FGSnap
  lda SC_R+SCSmX
@@ -371,6 +399,29 @@ FGSnap
  sta SC_W+SCSmY
 FGDone
  lda SC_R+SCSmX
+ sta tmp
+ lda SC_R+SCSmY
+ sta mask
+ jsr FxBearing
+ sta tray
+ rts
+; A = cell -> its centre in tmp (x) and mask (y); keeps X
+FxCell
+ tay
+ asl
+ asl
+ asl
+ asl
+ ora #8
+ sta tmp
+ tya
+ and #$f0
+ ora #8
+ sta mask
+ rts
+; A = the ray (0..31) that points at tmp, mask
+FxBearing
+ lda tmp
  ldy #0
  sec
  sbc px
@@ -381,7 +432,7 @@ FGDone
 FAdx
  sta dx
  sty stepx ; 1 = enemy to the west
- lda SC_R+SCSmY
+ lda mask
  ldy #0
  sec
  sbc py
@@ -458,7 +509,6 @@ FAs
  bcc FAset
  lda #0
 FAset
- sta tray
  rts
 FxAtan
  .byte 0,1,3,4,5,6,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,25,26,27,28,29,29,30,31,31

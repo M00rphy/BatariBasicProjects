@@ -103,7 +103,7 @@ R32_Aim2D
  lsr
  and #3
  tax
- lda R32_ShotStep,x
+ lda R32_DirStep,x
  sta R32_dx
  jsr R32_PlayerCell
  sta R32_dy
@@ -243,7 +243,18 @@ R32_PRMed
  clc
  adc #32
  sta R32_RowX,x
+ ifconst R32_KEYS
+ lda R32_level
+ cmp #R32_KEYS
+ lda #0
+ bcs R32_PRKind
+ tya
+R32_PRKind
+ clc
+ adc #4
+ else
  lda #4
+ endif
  sta R32_RowT,x
 R32_PRMedN
  dey
@@ -466,9 +477,8 @@ R32_FILL2D = 35
 R32_DirBit .byte $80,$20,$40,$10   ; right, down, left, up
 R32_DirAngle .byte 0,8,16,24
 R32_DirStep .byte 1,16,255,240
-R32_ShotStep .byte 1,16,255,240
 R32_Bit2D .byte 1,2,4
-R32_IconLo .byte <R32_IBlank,<R32_IVel,<R32_ISkull,<R32_IKing,<R32_IMed
+R32_IconLo .byte <R32_IBlank,<R32_IVel,<R32_ISkull,<R32_IKing,<R32_IMed,<R32_IMed,<R32_IMed
 R32_MeLo .byte <R32_IEast,<R32_ISouth,<R32_IWest,<R32_INorth
  align 256
 R32_W0
@@ -544,9 +554,9 @@ R32_Map1R
  .byte 12,15,12,12,12,12,12,15,15,12,12,12,12,12,12,12
  .byte 12,12,12,15
 R32_WMed0
- .byte 88,255,255
+ .byte 88,120,130
 R32_WMed1
- .byte 101,26,255
+ .byte 101,145,26
 R32_WMed2
  .byte 81,90,165
 R32_WMeds
@@ -561,7 +571,7 @@ R32_RowBase
 R32_WallC
  .byte 148,68,100
 R32_IconC
- .byte 0,218,14,70,202
+ .byte 0,218,14,70,202,134,30
  align 256
 R32_IBlank
  .byte 0,0,0,0,0,0,0,0,0,0

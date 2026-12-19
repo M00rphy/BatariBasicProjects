@@ -102,7 +102,7 @@ Aim2D
  lsr
  and #3
  tax
- lda ShotStep,x
+ lda DirStep,x
  sta dx
  jsr PlayerCell
  sta dy
@@ -242,7 +242,18 @@ PRMed
  clc
  adc #32
  sta RowX,x
+ ifconst R32_KEYS
+ lda level
+ cmp #R32_KEYS
+ lda #0
+ bcs PRKind
+ tya
+PRKind
+ clc
+ adc #4
+ else
  lda #4
+ endif
  sta RowT,x
 PRMedN
  dey
@@ -465,8 +476,7 @@ FILL2D = 35
 DirBit .byte $80,$20,$40,$10   ; right, down, left, up
 DirAngle .byte 0,8,16,24
 DirStep .byte 1,16,255,240
-ShotStep .byte 1,16,255,240
 Bit2D .byte 1,2,4
-IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed
+IconLo .byte <IBlank,<IVel,<ISkull,<IKing,<IMed,<IMed,<IMed
 MeLo .byte <IEast,<ISouth,<IWest,<INorth
  include "fxdata2.inc"

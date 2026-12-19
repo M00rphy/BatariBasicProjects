@@ -242,6 +242,8 @@ r32 level
   enemy 8,8 hp 2
   enemy 5,7 hp 2
   medkit 8,5
+  key 2,8
+  exit 8,7
 end
 
 r32 level
@@ -267,7 +269,8 @@ r32 level
   enemy 7,8 hp 3 look 1
   enemy 9,6 hp 3 look 1
   medkit 5,6
-  medkit 10,1
+  key 10,1
+  exit 1,9
 end
 
 r32 level
@@ -311,10 +314,10 @@ r32 sfx hurt
   6 31 8 4
 end
 r32 sfx death
-  6 12 14 8
-  6 18 12 8
-  6 24 10 10
-  6 31 8 14
+  6 12 14 6
+  6 18 12 6
+  6 24 10 8
+  6 31 8 10
 end
 r32 sfx item
   4 19 8 4
@@ -327,9 +330,72 @@ r32 wide 2
 
 rem the king gets angry
 r32 sfx rage
-  7 30 12 8
-  2 20 12 8
-  7 30 14 12
+  7 30 12 6
+  2 20 12 5
+  7 30 14 9
+end
+
+rem the key and the way out (levels 1 and 2)
+r32 sprite key far
+  .XXXX...
+  XX..XX..
+  XX..XX..
+  .XXXX...
+  ...XX...
+  ...XXXX.
+  ...XX...
+  ...XXX..
+end
+r32 sprite key near
+  .XXXX...
+  .XXXX...
+  XX..XX..
+  XX..XX..
+  XX..XX..
+  .XXXX...
+  .XXXX...
+  ...XX...
+  ...XX...
+  ...XXXX.
+  ...XXXX.
+  ...XX...
+  ...XX...
+  ...XXX..
+  ...XXX..
+  ........
+end
+r32 sprite exit far
+  ..XXXX..
+  .XX..XX.
+  XX.XX.XX
+  X.XXXX.X
+  X.XXXX.X
+  X.XXXX.X
+  X.XXXX.X
+  X.XXXX.X
+end
+r32 sprite exit near
+  ...XX...
+  ..XXXX..
+  .XX..XX.
+  XX.XX.XX
+  X.XXXX.X
+  X.X..X.X
+  X.X..X.X
+  X.X..X.X
+  X.X..X.X
+  X.X..X.X
+  X.X..X.X
+  X.X..X.X
+  X.XXXX.X
+  X.XXXX.X
+  X.XXXX.X
+  XXXXXXXX
+end
+r32 sfx key
+  12 14 9 4
+  12 10 9 4
+  12 7 10 6
 end
 
 r32 rules
@@ -408,12 +474,25 @@ RNear
 
   rem ---- both views: medkits (+35 health, +15 bullets) and the nearest enemy
 RItems
-  if R32_health < 99 then goto RPick
-  if R32_AmmoR >= 99 then goto RChase
-RPick
   R32_tmp = R32_medmask
   gosub R32CollectMed
   if R32_medmask = R32_tmp then goto RChase
+  rem levels before the last: item 1 is the way out, item 2 is its key (item 0: medkit)
+  if R32_level = @LAST@ then goto RHeal
+  if R32_medmask{2} && !R32_tmp{2} then R32_SfxW = sfx_key : R32_s1size = 0 : goto RChase
+  if !R32_medmask{1} || R32_tmp{1} then goto RHeal
+  rem standing on the exit: locked without the key
+  if !R32_medmask{2} then R32_medmask = R32_tmp : goto RChase
+  R32_level = R32_level + 1
+  R32_castMode = 0
+  R32_status = 1
+  R32_SfxW = sfx_key
+  goto RHud
+RHeal
+  rem a medkit is left on the floor while you need nothing
+  if R32_health < 99 then goto RPick
+  if R32_AmmoR >= 99 then R32_medmask = R32_tmp : goto RChase
+RPick
   R32_health = R32_health + 35
   if R32_health > 99 then R32_health = 99
   R32_tmp = R32_AmmoR + 15

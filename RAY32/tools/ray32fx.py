@@ -151,7 +151,7 @@ def level_data(levels, colors, out, sprites, art):
     o += _tab("Looks", looks)
     mw = num("mapwalls", []) or [h | 4 for h in hue]
     o += "RowBase\n .byte " + ",".join(str(12 * j) for j in range(n)) + "\nWallC\n .byte " + ",".join(str(mw[j % len(mw)]) for j in range(n)) + "\n"
-    o += _tab("IconC", [0] + mp[:4])
+    o += _tab("IconC", [0] + mp[:4] + [0x86, 0x1e])   # then exit and key
     icons = {k: _icon(a) for k, a in ICONS.items()}
     for icon, name in (("IVel", "enemy0"), ("ISkull", "enemy1"), ("IKing", "enemy2"), ("IMed", "medkit")):
         art = sprites.get((name, "far"))   # the game's own art, two blank rows below
