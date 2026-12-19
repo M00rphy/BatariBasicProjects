@@ -193,11 +193,11 @@ MLineB
  ifconst R32_FX
  lda SCTex,y
  sta COLUPF
- lda r0,x
- bit tmp
+ lda ColorsData ; wall joints are blank on every other line (same cycles as a plain load)
+ and r0,x
  sta PF1
- lda r1,x
- bit tmp
+ lda ColorsData+1
+ and r1,x
  sta PF2
  else
  lda ty
@@ -214,12 +214,12 @@ MLineB
  lda (ptr2),y
  sta GRP1
  ifconst R32_FX
- bit tmp
- lda r2,x
+ lda ColorsData+2
+ and r2,x
  bit tmp
  sta PF2
- lda r3,x
- bit tmp
+ lda ColorsData+3
+ and r3,x
  sta PF1
  else
  nop

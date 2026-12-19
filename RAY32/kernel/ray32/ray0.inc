@@ -68,7 +68,17 @@ R0DirsReady
  and #15
  ora mask
  tax
+ ifconst R32_FX
+ lda hit
+ lsr
+ lsr
+ lsr
+ lsr
+ tay
+ lda R0DeltaByCode,y
+ else
  lda R0DeltaByCode,x
+ endif
  sta dx
  lda hit
  and #1
@@ -90,7 +100,17 @@ R0Xdone
  and #15
  ora mask
  tax
+ ifconst R32_FX
+ lda tmp
+ lsr
+ lsr
+ lsr
+ lsr
+ tay
+ lda R0DeltaByCode,y
+ else
  lda R0DeltaByCode,x
+ endif
  sta dy
  lda tmp
  and #1
@@ -338,6 +358,26 @@ R0Wall
  ; one side bit per ray, two 4-bit heights per byte.
  ; Keep an incremental 4-byte-wide playfield cache for stable NTSC.
  stx paircount
+ ifconst R32_FX
+ ; wall joints: paircount = 0 (column stippled) when the ray hit within 1/8 cell of the next grid
+ ; line of the other axis, so the seams stay on the wall as you move
+ txa
+ eor #1
+ tax
+ lda tx,x ; tx, ty and dx, dy are neighbours
+ sec
+ sbc hit
+ cmp #32
+ bcs R0JointSet
+ asl
+ asl
+ asl
+ cmp dx,x
+R0JointSet
+ lda #0
+ rol ; carry: 1 = plain column
+ sta paircount
+ endif
  ldx hit
  ifconst R32_FX
  ; FX (Superchip): only 64 height entries are stored; everything past 43 is 1
@@ -471,6 +511,8 @@ R0CenterDistance
  include "ray32/defaults/raydata0.inc"
  endif
  ifconst R32_FX ; after the page-aligned tables: the code above needs the room
+R0DeltaByCode
+ .byte 6,7,8,9,10,12,14,16,20,24,30,40,56,80,112,127
 R0CenterDistance
  .byte 16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
  endif
